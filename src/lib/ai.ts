@@ -252,3 +252,118 @@ export async function generateReport(
   }
   return result.data;
 }
+
+// ---------------------------------------------------------------------------
+// Enhance — polish a rough accomplishment into a clean, well-phrased entry.
+// ---------------------------------------------------------------------------
+
+/**
+ * Refine a rough draft of a work accomplishment into a clear, professional
+ * sentence. Not too long, not too short — roughly 8 to 28 words.
+ * Returns the polished text (no quotes, no labels, no markdown).
+ */
+export async function enhanceEntry(input: {
+  text: string;
+  category?: string;
+  note?: string | null;
+}): Promise<string> {
+  if (!API_KEY) {
+    throw new AIError("AI is not configured (missing OPENROUTER_API_KEY).");
+  }
+  const text = input.text.trim();
+  if (!text) {
+    throw new AIError("Nothing to enhance yet — write something first.");
+  }
+
+  const category = input.category ?? "shipped";
+  const noteLine = input.note?.trim()
+    ? `\nOptional context the user added: "${input.note.trim()}"`
+    : "";
+
+  const system = `You are a concise editor for a personal work-log called "Field Notes".
+A user writes rough, hurried notes about what they accomplished at work. Your job is to rewrite their draft into ONE clean, professional sentence that they'd be proud to read back later.
+
+Rules:
+- Output ONLY the rewritten sentence. No quotes, no labels, no preamble, no markdown.
+- Keep it between roughly 8 and 28 words — not too short, not too long.
+- Preserve every concrete detail (names, systems, numbers, outcomes). Never invent facts.
+- Use active voice and past tense ("Shipped…", "Fixed…", "Led…").
+- Make it sound like a human wrote it — warm, specific, no corporate buzzwords.
+- If the draft is already good, lightly tighten it; don't over-rewrite.
+- Do not add a trailing period unless the sentence naturally needs one.`;
+
+  const user = `Category: ${category}
+User's draft: "${text}"${noteLine}
+
+Rewrite this into one polished sentence now.`;
+
+  let res: Response;
+  try {
+    res = await fetch(OPENROUTER_URL, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${API_KEY}`,
+        "content-type": "application/json",
+        "HTTP-Referer": "https://fieldnotes.app",
+        "X-Title": "Field Notes",
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+        temperature: 0.5,
+        max_tokens: 120,
+      }),
+    });
+  } catch (e) {
+    throw new AIError(
+      e instanceof Error ? `Network error: ${e.message}` : "Network error calling AI."
+    );
+  }
+
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    let msg = `AI request failed (HTTP ${res.status})`;
+    if (res.status === 401) msg = "AI auth failed — check OPENROUTER_API_KEY.";
+    if (res.status === 429) msg = "AI rate limit reached. Try again shortly.";
+    if (body) msg += ` — ${body.slice(0, 160)}`;
+    throw new AIError(msg, res.status);
+  }
+
+  const data = (await res.json()) as {
+    choices?: { message?: { content?: string; reasoning?: string } }[];
+    error?: { message?: string; code?: string };
+  };
+
+  if (data.error) {
+    throw new AIError(
+      `AI error: ${data.error.message ?? data.error.code ?? "unknown"}`
+    );
+  }
+
+  const choice = data.choices?.[0];
+  let content = choice?.message?.content ?? choice?.message?.reasoning ?? "";
+  if (!content) {
+    throw new AIError("AI returned an empty response.");
+  }
+
+  // Clean up: strip quotes, labels like "Rewritten:", fences, and trim.
+  content = content.trim();
+  // Remove markdown fences if any.
+  const fenced = /```(?:\w+)?\s*([\s\S]*?)```/i.exec(content);
+  if (fenced) content = fenced[1].trim();
+  // Strip a leading "Rewritten:" / "Here is..." style label up to a newline.
+  content = content.replace(/^(?:rewritten|result|here(?:'s| is)[^\n]*?:)\s*/i, "");
+  // Strip surrounding quotes.
+  content = content.replace(/^["'«“”]+|["'»“”]+$/g, "");
+  // Collapse internal whitespace.
+  content = content.replace(/\s+/g, " ").trim();
+
+  if (!content) {
+    throw new AIError("AI returned an empty response.");
+  }
+  return content;
+}
+

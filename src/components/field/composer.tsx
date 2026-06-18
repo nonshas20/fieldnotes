@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, ChevronDown, Loader2, CornerDownLeft } from "lucide-react";
+import { Plus, ChevronDown, Loader2, CornerDownLeft, Wand2, Undo2 } from "lucide-react";
 import { CategoryPicker } from "./category-chip";
 import { FocusPips } from "./focus-pips";
 import { ProjectSelect } from "./project-select";
@@ -28,6 +28,10 @@ export function Composer({
   );
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
+  // AI enhance state
+  const [enhancing, setEnhancing] = React.useState(false);
+  const [previousTitle, setPreviousTitle] = React.useState<string | null>(null);
+
   const create = useCreateEntry();
   const { data: projects = [] } = useProjects();
   const { toast } = useToast();
@@ -50,6 +54,7 @@ export function Composer({
     setNote("");
     setShowNote(false);
     setFocus(3);
+    setPreviousTitle(null);
     requestAnimationFrame(() => textareaRef.current?.focus());
   }, []);
 
@@ -90,6 +95,52 @@ export function Composer({
     }
   };
 
+  const enhance = async () => {
+    const t = title.trim();
+    if (!t || enhancing) return;
+    setEnhancing(true);
+    try {
+      const res = await fetch("/api/enhance", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          text: t,
+          category,
+          note: note.trim() || undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        text?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.text) {
+        throw new Error(data.error ?? "Couldn't enhance that.");
+      }
+      // Keep the original so the user can undo.
+      if (title !== data.text) {
+        setPreviousTitle(t);
+      }
+      setTitle(data.text);
+      requestAnimationFrame(() => textareaRef.current?.focus());
+    } catch (e) {
+      toast({
+        title: "Couldn't enhance",
+        description: e instanceof Error ? e.message : "Try again in a moment.",
+        variant: "destructive",
+      });
+    } finally {
+      setEnhancing(false);
+    }
+  };
+
+  const undoEnhance = () => {
+    if (previousTitle !== null) {
+      setTitle(previousTitle);
+      setPreviousTitle(null);
+      requestAnimationFrame(() => textareaRef.current?.focus());
+    }
+  };
+
   return (
     <motion.section
       layout
@@ -115,6 +166,53 @@ export function Composer({
         aria-label="Accomplishment"
         className="w-full resize-none bg-transparent font-serif text-xl sm:text-2xl leading-snug text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
       />
+
+      {/* Enhance row — appears once there's text to polish */}
+      <AnimatePresence initial={false}>
+        {title.trim().length > 0 && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="mt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={enhance}
+                disabled={enhancing}
+                className={cn(
+                  "group/enhance inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-60",
+                  previousTitle !== null
+                    ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15"
+                    : "border-border bg-card/60 text-muted-foreground hover:border-primary/40 hover:text-primary"
+                )}
+              >
+                {enhancing ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Wand2 className="h-3.5 w-3.5 transition-transform group-hover/enhance:scale-110" />
+                )}
+                {previousTitle !== null ? "Re-enhance" : "Enhance"}
+              </button>
+              {previousTitle !== null && (
+                <button
+                  type="button"
+                  onClick={undoEnhance}
+                  className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
+                  Undo
+                </button>
+              )}
+              <span className="hidden sm:inline font-mono text-[10px] text-muted-foreground/60">
+                AI polishes your draft into a clean sentence
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence initial={false}>
         {showNote && (
