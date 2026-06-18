@@ -207,7 +207,7 @@ export function Composer({
                 </button>
               )}
               <span className="hidden sm:inline font-mono text-[10px] text-muted-foreground/60">
-                AI polishes your draft into a clean sentence
+                AI expands your draft into a richer 2-3 sentence note
               </span>
             </div>
           </motion.div>

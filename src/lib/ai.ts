@@ -254,12 +254,13 @@ export async function generateReport(
 }
 
 // ---------------------------------------------------------------------------
-// Enhance — polish a rough accomplishment into a clean, well-phrased entry.
+// Enhance — expand a rough accomplishment into a richer, well-phrased note.
 // ---------------------------------------------------------------------------
 
 /**
- * Refine a rough draft of a work accomplishment into a clear, professional
- * sentence. Not too long, not too short — roughly 8 to 28 words.
+ * Take a rough draft of a work accomplishment and expand it into 2-3
+ * polished sentences that add context, outcome, and impact — building on
+ * what the user wrote without inventing specific facts.
  * Returns the polished text (no quotes, no labels, no markdown).
  */
 export async function enhanceEntry(input: {
@@ -280,22 +281,26 @@ export async function enhanceEntry(input: {
     ? `\nOptional context the user added: "${input.note.trim()}"`
     : "";
 
-  const system = `You are a concise editor for a personal work-log called "Field Notes".
-A user writes rough, hurried notes about what they accomplished at work. Your job is to rewrite their draft into ONE clean, professional sentence that they'd be proud to read back later.
+  const system = `You are a thoughtful editor for a personal work-log called "Field Notes".
+A user writes rough, hurried notes about what they accomplished at work. Your job is to expand their draft into a short, rich paragraph — 2 to 3 sentences — that they'd be proud to read back later.
 
-Rules:
-- Output ONLY the rewritten sentence. No quotes, no labels, no preamble, no markdown.
-- Keep it between roughly 8 and 28 words — not too short, not too long.
-- Preserve every concrete detail (names, systems, numbers, outcomes). Never invent facts.
-- Use active voice and past tense ("Shipped…", "Fixed…", "Led…").
-- Make it sound like a human wrote it — warm, specific, no corporate buzzwords.
-- If the draft is already good, lightly tighten it; don't over-rewrite.
-- Do not add a trailing period unless the sentence naturally needs one.`;
+What "enhance" means here:
+- The FIRST sentence states what they did, cleanly phrased (preserve their intent).
+- The SECOND (and third) sentence ADDS VALUE: the outcome, the impact, the "why it matters", a relevant technical detail, or the next step — inferred reasonably from the draft and category.
+- You may connect it to the bigger picture (a project goal, a user benefit, a risk reduced) when that's a sensible inference.
+- Be concrete and specific. Never invent names, numbers, systems, or quotes that weren't implied by the draft.
+
+Style:
+- Write in third person, past tense ("Shipped…", "Fixed…", "Led…").
+- Warm and human — like a thoughtful colleague recapping your work. No corporate buzzwords ("synergy", "leverage", "circle back").
+- 2 to 3 sentences total. Roughly 30 to 70 words. Keep the whole thing under ~280 characters so it fits on one line.
+- Do NOT use headers, bullet points, or markdown. Just plain sentences.
+- Output ONLY the enhanced text. No quotes, no labels like "Enhanced:", no preamble, no trailing commentary.`;
 
   const user = `Category: ${category}
 User's draft: "${text}"${noteLine}
 
-Rewrite this into one polished sentence now.`;
+Expand this into a 2-3 sentence enriched note now.`;
 
   let res: Response;
   try {
@@ -313,8 +318,8 @@ Rewrite this into one polished sentence now.`;
           { role: "system", content: system },
           { role: "user", content: user },
         ],
-        temperature: 0.5,
-        max_tokens: 120,
+        temperature: 0.6,
+        max_tokens: 280,
       }),
     });
   } catch (e) {
@@ -349,17 +354,19 @@ Rewrite this into one polished sentence now.`;
     throw new AIError("AI returned an empty response.");
   }
 
-  // Clean up: strip quotes, labels like "Rewritten:", fences, and trim.
+  // Clean up: strip fences, leading labels, surrounding quotes.
   content = content.trim();
-  // Remove markdown fences if any.
   const fenced = /```(?:\w+)?\s*([\s\S]*?)```/i.exec(content);
   if (fenced) content = fenced[1].trim();
-  // Strip a leading "Rewritten:" / "Here is..." style label up to a newline.
-  content = content.replace(/^(?:rewritten|result|here(?:'s| is)[^\n]*?:)\s*/i, "");
+  // Strip a leading "Enhanced:" / "Here is..." style label up to a newline.
+  content = content.replace(
+    /^(?:enhanced|rewritten|result|here(?:'s| is)[^\n]*?:)\s*/i,
+    ""
+  );
   // Strip surrounding quotes.
   content = content.replace(/^["'«“”]+|["'»“”]+$/g, "");
-  // Collapse internal whitespace.
-  content = content.replace(/\s+/g, " ").trim();
+  // Normalize internal whitespace (keep sentence breaks tidy).
+  content = content.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, " ").trim();
 
   if (!content) {
     throw new AIError("AI returned an empty response.");

@@ -36,7 +36,7 @@ export async function PATCH(
         { status: 400 }
       );
     }
-    data.title = title.slice(0, 240);
+    data.title = title.slice(0, 400);
   }
   if (typeof body.note === "string") {
     data.note = body.note.trim().slice(0, 2000) || null;

@@ -48,9 +48,9 @@ export async function POST(req: NextRequest) {
   if (!title) {
     return NextResponse.json({ error: "Title is required" }, { status: 400 });
   }
-  if (title.length > 240) {
+  if (title.length > 400) {
     return NextResponse.json(
-      { error: "Title must be 240 characters or fewer" },
+      { error: "Title must be 400 characters or fewer" },
       { status: 400 }
     );
   }
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
 
   const entry = await db.entry.create({
     data: {
-      title: title.slice(0, 240),
+      title: title.slice(0, 400),
       note: note?.slice(0, 2000) ?? null,
       category,
       focus,
