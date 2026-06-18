@@ -9,6 +9,7 @@ import { EntryList } from "@/components/field/entry-list";
 import { StatsRail } from "@/components/field/stats-rail";
 import { ProjectFilter } from "@/components/field/project-filter";
 import { ProjectsSheet } from "@/components/field/projects-sheet";
+import { ReportSheet } from "@/components/field/report-sheet";
 import { LoginCard } from "@/components/field/login-card";
 import { computeStats } from "@/lib/stats";
 import type { SessionUser } from "@/lib/auth";
@@ -23,6 +24,7 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
   // project filter: null = all, "__untagged__" = untagged, otherwise projectId
   const [projectFilter, setProjectFilter] = React.useState<string | null>(null);
   const [projectsOpen, setProjectsOpen] = React.useState(false);
+  const [reportOpen, setReportOpen] = React.useState(false);
 
   // If the selected project gets deleted/archived-out, fall back to "all".
   React.useEffect(() => {
@@ -70,6 +72,7 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
         weekCount={stats.weekCount}
         userName={user.name}
         onOpenProjects={() => setProjectsOpen(true)}
+        onOpenReport={() => setReportOpen(true)}
         onSignOut={signOut}
       />
 
@@ -133,6 +136,7 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
       </footer>
 
       <ProjectsSheet open={projectsOpen} onOpenChange={setProjectsOpen} />
+      <ReportSheet open={reportOpen} onOpenChange={setReportOpen} />
     </div>
   );
 }

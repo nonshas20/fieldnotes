@@ -65,6 +65,21 @@ NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 ```
 
+### AI reports (OpenRouter)
+
+The AI dispatch summary uses OpenRouter (OpenAI-compatible). Set:
+
+```
+OPENROUTER_API_KEY=sk-or-v1-...
+AI_MODEL=nex-agi/nex-n2-pro:free
+```
+
+The key is read server-side only (`src/lib/ai.ts`); it's never exposed to the
+client. Any OpenRouter model works — swap `AI_MODEL` for a faster/paid one if
+the free reasoning model is too slow (it can take 60-90s). The route
+`/api/report` fetches entries in the given date range, builds a prompt, and
+returns a structured JSON report.
+
 Replace the body of `src/app/api/entries/route.ts` and
 `src/app/api/entries/[id]/route.ts` with Supabase calls. The request/response
 shapes stay identical, so the frontend is untouched. Sketch:

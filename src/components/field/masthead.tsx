@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion } from "framer-motion";
-import { FolderKanban, LogOut } from "lucide-react";
+import { FolderKanban, LogOut, Sparkles } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +11,7 @@ interface MastheadProps {
   weekCount: number;
   userName?: string;
   onOpenProjects?: () => void;
+  onOpenReport?: () => void;
   onSignOut?: () => void;
 }
 
@@ -19,6 +20,7 @@ export function Masthead({
   weekCount,
   userName,
   onOpenProjects,
+  onOpenReport,
   onSignOut,
 }: MastheadProps) {
   const now = new Date();
@@ -45,6 +47,16 @@ export function Masthead({
           >
             <FolderKanban className="h-3.5 w-3.5" />
             Projects
+          </button>
+          <button
+            type="button"
+            onClick={onOpenReport}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            )}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            AI Report
           </button>
           <ThemeToggle />
           {onSignOut && (
