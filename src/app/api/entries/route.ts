@@ -1,0 +1,79 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { toDateKey } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+// GET /api/entries?days=14  — returns entries grouped by day (most recent first)
+export async function GET(req: NextRequest) {
+  const daysParam = Number(req.nextUrl.searchParams.get("days") ?? "30");
+  const days = Math.min(Math.max(isNaN(daysParam) ? 30 : daysParam, 1), 365);
+
+  const since = new Date();
+  since.setDate(since.getDate() - (days - 1));
+  since.setHours(0, 0, 0, 0);
+
+  const rows = await db.entry.findMany({
+    where: { date: { gte: toDateKey(since) } },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+  });
+
+  return NextResponse.json({ entries: rows });
+}
+
+// POST /api/entries  — create a new entry
+export async function POST(req: NextRequest) {
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const title = String(body.title ?? "").trim();
+  if (!title) {
+    return NextResponse.json({ error: "Title is required" }, { status: 400 });
+  }
+  if (title.length > 240) {
+    return NextResponse.json(
+      { error: "Title must be 240 characters or fewer" },
+      { status: 400 }
+    );
+  }
+
+  const category = String(body.category ?? "shipped");
+  const note = String(body.note ?? "").trim() || null;
+  if (note && note.length > 2000) {
+    return NextResponse.json(
+      { error: "Note must be 2000 characters or fewer" },
+      { status: 400 }
+    );
+  }
+
+  const focusRaw = Number(body.focus ?? 3);
+  const focus = Math.min(Math.max(isNaN(focusRaw) ? 3 : focusRaw, 1), 5);
+
+  // Allow overriding the day (for history logging); default to today.
+  const dateRaw = body.date ? String(body.date) : toDateKey();
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateRaw);
+  let date = toDateKey();
+  if (dateMatch) {
+    const [y, m, d] = dateMatch.slice(1).map(Number);
+    const parsed = new Date(y, m - 1, d);
+    if (!isNaN(parsed.getTime())) {
+      date = `${y}-${dateMatch[2]}-${dateMatch[3]}`;
+    }
+  }
+
+  const entry = await db.entry.create({
+    data: {
+      title: title.slice(0, 240),
+      note: note?.slice(0, 2000) ?? null,
+      category,
+      focus,
+      date,
+    },
+  });
+
+  return NextResponse.json({ entry }, { status: 201 });
+}

@@ -1,0 +1,184 @@
+"use client";
+
+import * as React from "react";
+import { motion } from "framer-motion";
+import { Trash2, Pencil, Check, X } from "lucide-react";
+import { CATEGORY_MAP, type Entry, type Category } from "@/lib/types";
+import { CategoryPicker } from "./category-chip";
+import { FocusPips } from "./focus-pips";
+import { useDeleteEntry, useUpdateEntry } from "@/components/providers";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+
+interface EntryCardProps {
+  entry: Entry;
+}
+
+export function EntryCard({ entry }: EntryCardProps) {
+  const [editing, setEditing] = React.useState(false);
+  const [title, setTitle] = React.useState(entry.title);
+  const [note, setNote] = React.useState(entry.note ?? "");
+  const [category, setCategory] = React.useState<Category>(
+    entry.category as Category
+  );
+  const [focus, setFocus] = React.useState(entry.focus);
+
+  const del = useDeleteEntry();
+  const update = useUpdateEntry();
+  const { toast } = useToast();
+
+  const meta = CATEGORY_MAP[entry.category] ?? CATEGORY_MAP.other;
+  const time = new Date(entry.createdAt).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+  const startEdit = () => {
+    setTitle(entry.title);
+    setNote(entry.note ?? "");
+    setCategory(entry.category as Category);
+    setFocus(entry.focus);
+    setEditing(true);
+  };
+
+  const save = async () => {
+    if (!title.trim()) return;
+    try {
+      await update.mutateAsync({
+        id: entry.id,
+        patch: { title: title.trim(), note: note.trim(), category, focus },
+      });
+      setEditing(false);
+    } catch (e) {
+      toast({
+        title: "Couldn't save",
+        description: e instanceof Error ? e.message : undefined,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const remove = async () => {
+    try {
+      await del.mutateAsync(entry.id);
+      toast({ title: "Entry removed" });
+    } catch {
+      toast({ title: "Couldn't remove", variant: "destructive" });
+    }
+  };
+
+  if (editing) {
+    return (
+      <motion.div
+        layout
+        className="relative overflow-hidden rounded-xl border border-primary/30 bg-card p-4 pl-5 shadow-sm"
+      >
+        <span
+          aria-hidden
+          className="absolute left-0 top-0 h-full w-1"
+          style={{ backgroundColor: `var(--color-${meta.colorVar})` }}
+        />
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          autoFocus
+          className="w-full bg-transparent font-serif text-lg text-foreground focus:outline-none"
+        />
+        <textarea
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={2}
+          placeholder="Note…"
+          className="mt-2 w-full resize-none rounded-lg border border-border bg-background/50 p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring/30"
+        />
+        <div className="mt-3 flex flex-col gap-3">
+          <CategoryPicker value={category} onChange={setCategory} size="sm" />
+          <FocusPips value={focus} onChange={setFocus} />
+        </div>
+        <div className="mt-3 flex justify-end gap-2">
+          <button
+            onClick={() => setEditing(false)}
+            className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" /> Cancel
+          </button>
+          <button
+            onClick={save}
+            disabled={update.isPending}
+            className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs text-primary-foreground hover:brightness-105 disabled:opacity-60"
+          >
+            <Check className="h-3.5 w-3.5" /> Save
+          </button>
+        </div>
+      </motion.div>
+    );
+  }
+
+  return (
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 pl-5 shadow-sm transition-colors hover:border-foreground/20"
+    >
+      {/* category color rail */}
+      <span
+        aria-hidden
+        className="absolute left-0 top-0 h-full w-1 transition-all group-hover:w-1.5"
+        style={{ backgroundColor: `var(--color-${meta.colorVar})` }}
+      />
+
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <span
+              className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider"
+              style={{ color: `var(--color-${meta.colorVar})` }}
+            >
+              <span aria-hidden>{meta.glyph}</span>
+              {meta.label}
+            </span>
+            <span className="font-mono text-[10px] text-muted-foreground/70">
+              · {time}
+            </span>
+          </div>
+
+          <h3 className="font-serif text-lg leading-snug text-foreground">
+            {entry.title}
+          </h3>
+
+          {entry.note && (
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap">
+              {entry.note}
+            </p>
+          )}
+
+          <div className="mt-2.5 flex items-center gap-3">
+            <FocusPips value={entry.focus} readOnly size="sm" />
+          </div>
+        </div>
+
+        {/* hover actions */}
+        <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+          <button
+            onClick={startEdit}
+            aria-label="Edit entry"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
+          <button
+            onClick={remove}
+            aria-label="Delete entry"
+            disabled={del.isPending}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+    </motion.article>
+  );
+}

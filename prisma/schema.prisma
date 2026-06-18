@@ -1,0 +1,30 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// A single logged work accomplishment for a given day.
+// In the Supabase deployment this maps 1:1 to a Postgres `Entry` table
+// (add `userId String` + RLS policies — see DEPLOY.md).
+model Entry {
+  id        String   @id @default(cuid())
+  title     String
+  note      String?
+  category  String   @default("shipped")
+  focus     Int      @default(3) // 1..5 energy/focus marker
+  // The work-day this entry belongs to (YYYY-MM-DD), stored as text for SQLite
+  // so we can group by calendar day regardless of exact creation time.
+  date      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+  @@index([category])
+}

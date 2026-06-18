@@ -1,0 +1,127 @@
+export type Category =
+  | "shipped"
+  | "met"
+  | "planned"
+  | "reviewed"
+  | "learned"
+  | "fixed"
+  | "led"
+  | "other";
+
+export interface CategoryMeta {
+  id: Category;
+  label: string;
+  /** Tailwind text color var name, e.g. "cat-shipped" */
+  colorVar: string;
+  /** short glyph — a single character mark, not an emoji */
+  glyph: string;
+  description: string;
+}
+
+export const CATEGORIES: CategoryMeta[] = [
+  {
+    id: "shipped",
+    label: "Shipped",
+    colorVar: "cat-shipped",
+    glyph: "◆",
+    description: "Features, fixes, work delivered",
+  },
+  {
+    id: "met",
+    label: "Met",
+    colorVar: "cat-met",
+    glyph: "●",
+    description: "Meetings, calls, syncs",
+  },
+  {
+    id: "planned",
+    label: "Planned",
+    colorVar: "cat-planned",
+    glyph: "△",
+    description: "Planning, specs, roadmaps",
+  },
+  {
+    id: "reviewed",
+    label: "Reviewed",
+    colorVar: "cat-reviewed",
+    glyph: "◻",
+    description: "PRs, designs, docs reviewed",
+  },
+  {
+    id: "learned",
+    label: "Learned",
+    colorVar: "cat-learned",
+    glyph: "✦",
+    description: "Research, reading, ramp-up",
+  },
+  {
+    id: "fixed",
+    label: "Fixed",
+    colorVar: "cat-fixed",
+    glyph: "✕",
+    description: "Bugs, incidents, cleanups",
+  },
+  {
+    id: "led",
+    label: "Led",
+    colorVar: "cat-led",
+    glyph: "▲",
+    description: "Leadership, mentorship, decisions",
+  },
+  {
+    id: "other",
+    label: "Other",
+    colorVar: "cat-other",
+    glyph: "○",
+    description: "Admin, misc, anything else",
+  },
+];
+
+export const CATEGORY_MAP: Record<string, CategoryMeta> = Object.fromEntries(
+  CATEGORIES.map((c) => [c.id, c])
+);
+
+export interface Entry {
+  id: string;
+  title: string;
+  note: string | null;
+  category: Category;
+  focus: number; // 1..5
+  date: string; // YYYY-MM-DD
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DayGroup {
+  date: string; // YYYY-MM-DD
+  label: string; // pretty label
+  entries: Entry[];
+}
+
+/** Returns the local YYYY-MM-DD for a given date in a specific timezone offset-free way. */
+export function toDateKey(d: Date = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function prettyDateLabel(dateKey: string): string {
+  // dateKey is YYYY-MM-DD; parse as local date to avoid TZ shift
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  const today = toDateKey();
+  const yesterday = (() => {
+    const t = new Date();
+    t.setDate(t.getDate() - 1);
+    return toDateKey(t);
+  })();
+  if (dateKey === today) return "Today";
+  if (dateKey === yesterday) return "Yesterday";
+  return date.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: y !== new Date().getFullYear() ? "numeric" : undefined,
+  });
+}

@@ -1,0 +1,164 @@
+"use client";
+
+import * as React from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Plus, ChevronDown, Loader2, CornerDownLeft } from "lucide-react";
+import { CategoryPicker } from "./category-chip";
+import { FocusPips } from "./focus-pips";
+import { useCreateEntry } from "@/components/providers";
+import { useToast } from "@/hooks/use-toast";
+import { type Category } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+export function Composer({ defaultDate }: { defaultDate?: string }) {
+  const [title, setTitle] = React.useState("");
+  const [note, setNote] = React.useState("");
+  const [showNote, setShowNote] = React.useState(false);
+  const [category, setCategory] = React.useState<Category>("shipped");
+  const [focus, setFocus] = React.useState(3);
+  const textareaRef = React.useRef<HTMLTextAreaElement>(null);
+
+  const create = useCreateEntry();
+  const { toast } = useToast();
+
+  // auto-grow textarea
+  React.useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+  }, [title]);
+
+  const reset = React.useCallback(() => {
+    setTitle("");
+    setNote("");
+    setShowNote(false);
+    setFocus(3);
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  }, []);
+
+  const submit = React.useCallback(async () => {
+    const t = title.trim();
+    if (!t) {
+      toast({
+        title: "Nothing to log yet",
+        description: "Write what you shipped, then log it.",
+        variant: "destructive",
+      });
+      textareaRef.current?.focus();
+      return;
+    }
+    try {
+      await create.mutateAsync({
+        title: t,
+        note: note.trim() || undefined,
+        category,
+        focus,
+        date: defaultDate,
+      });
+      reset();
+    } catch (e) {
+      toast({
+        title: "Couldn't log that",
+        description: e instanceof Error ? e.message : "Try again in a moment.",
+        variant: "destructive",
+      });
+    }
+  }, [title, note, category, focus, defaultDate, create, reset, toast]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      e.preventDefault();
+      submit();
+    }
+  };
+
+  return (
+    <motion.section
+      layout
+      className="relative rounded-2xl border border-border bg-card/80 backdrop-blur-sm p-5 sm:p-6 shadow-sm"
+    >
+      {/* tiny header */}
+      <div className="mb-3 flex items-center justify-between">
+        <span className="font-mono uppercase text-[10px] tracking-[0.2em] text-muted-foreground">
+          New entry
+        </span>
+        <span className="hidden sm:inline-flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
+          <CornerDownLeft className="h-3 w-3" /> ⌘ + ⏎ to log
+        </span>
+      </div>
+
+      <textarea
+        ref={textareaRef}
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        onKeyDown={onKeyDown}
+        rows={1}
+        placeholder="What did you ship today?"
+        aria-label="Accomplishment"
+        className="w-full resize-none bg-transparent font-serif text-xl sm:text-2xl leading-snug text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
+      />
+
+      <AnimatePresence initial={false}>
+        {showNote && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={2}
+              placeholder="Add context, outcome, or a link…"
+              aria-label="Optional note"
+              className="mt-3 w-full resize-none rounded-lg border border-border bg-background/50 p-3 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-ring/30"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="mt-4 flex flex-col gap-3">
+        <CategoryPicker value={category} onChange={setCategory} size="sm" />
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-4">
+            <FocusPips value={focus} onChange={setFocus} />
+            <button
+              type="button"
+              onClick={() => setShowNote((s) => !s)}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground",
+                showNote && "border-foreground/30 text-foreground"
+              )}
+            >
+              <ChevronDown
+                className={cn(
+                  "h-3 w-3 transition-transform",
+                  showNote && "rotate-180"
+                )}
+              />
+              Note
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={submit}
+            disabled={create.isPending}
+            className="group inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            {create.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Plus className="h-4 w-4 transition-transform group-hover:rotate-90" />
+            )}
+            Log it
+          </button>
+        </div>
+      </div>
+    </motion.section>
+  );
+}
