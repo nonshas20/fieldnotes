@@ -41,7 +41,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
 // Entries data layer
 // ---------------------------------------------------------------------------
 
-import type { Category, Entry } from "@/lib/types";
+import type { Category, Entry, Project, ProjectColor } from "@/lib/types";
 
 type EntryInput = {
   title: string;
@@ -49,6 +49,7 @@ type EntryInput = {
   category: Category;
   focus: number;
   date?: string;
+  projectId?: string | null;
 };
 
 type EntryPatch = Partial<EntryInput>;
@@ -121,6 +122,99 @@ export function useDeleteEntry() {
       if (!res.ok) throw new Error("Failed to delete");
     },
     onSuccess() {
+      qc.invalidateQueries({ queryKey: ENTRIES_KEY });
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Projects data layer
+// ---------------------------------------------------------------------------
+
+export const PROJECTS_KEY = ["projects"] as const;
+
+export function useProjects() {
+  return useQuery<Project[]>({
+    queryKey: PROJECTS_KEY,
+    async queryFn() {
+      const res = await fetch("/api/projects");
+      if (!res.ok) throw new Error("Failed to load projects");
+      const data = (await res.json()) as { projects: Project[] };
+      return data.projects;
+    },
+  });
+}
+
+export function useCreateProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    async mutationFn(input: { name: string; color?: ProjectColor }) {
+      const res = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        throw new Error(
+          (e as { error?: string }).error ?? "Failed to create project"
+        );
+      }
+      const data = (await res.json()) as { project: Project };
+      return data.project;
+    },
+    onSuccess() {
+      qc.invalidateQueries({ queryKey: PROJECTS_KEY });
+    },
+  });
+}
+
+export function useUpdateProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    async mutationFn({
+      id,
+      patch,
+    }: {
+      id: string;
+      patch: Partial<{ name: string; color: ProjectColor; archived: boolean }>;
+    }) {
+      const res = await fetch(`/api/projects/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        throw new Error(
+          (e as { error?: string }).error ?? "Failed to update project"
+        );
+      }
+      const data = (await res.json()) as { project: Project };
+      return data.project;
+    },
+    onSuccess() {
+      qc.invalidateQueries({ queryKey: PROJECTS_KEY });
+      // Entry project badges may change; refresh entries too.
+      qc.invalidateQueries({ queryKey: ENTRIES_KEY });
+    },
+  });
+}
+
+export function useDeleteProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    async mutationFn(id: string) {
+      const res = await fetch(`/api/projects/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        throw new Error(
+          (e as { error?: string }).error ?? "Failed to delete project"
+        );
+      }
+    },
+    onSuccess() {
+      qc.invalidateQueries({ queryKey: PROJECTS_KEY });
       qc.invalidateQueries({ queryKey: ENTRIES_KEY });
     },
   });

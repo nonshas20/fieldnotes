@@ -10,15 +10,29 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// A work project an entry can be tagged against.
+// In the Supabase deployment add `userId` + RLS (see DEPLOY.md).
+model Project {
+  id        String   @id @default(cuid())
+  name      String
+  color     String   @default("pine") // key into PROJECT_COLORS
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  entries   Entry[]
+
+  @@index([archived])
+}
+
 // A single logged work accomplishment for a given day.
-// In the Supabase deployment this maps 1:1 to a Postgres `Entry` table
-// (add `userId String` + RLS policies — see DEPLOY.md).
 model Entry {
   id        String   @id @default(cuid())
   title     String
   note      String?
   category  String   @default("shipped")
   focus     Int      @default(3) // 1..5 energy/focus marker
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
   // The work-day this entry belongs to (YYYY-MM-DD), stored as text for SQLite
   // so we can group by calendar day regardless of exact creation time.
   date      String
@@ -27,4 +41,5 @@ model Entry {
 
   @@index([date])
   @@index([category])
+  @@index([projectId])
 }

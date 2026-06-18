@@ -87,6 +87,7 @@ export interface Entry {
   note: string | null;
   category: Category;
   focus: number; // 1..5
+  projectId: string | null;
   date: string; // YYYY-MM-DD
   createdAt: string;
   updatedAt: string;
@@ -124,4 +125,45 @@ export function prettyDateLabel(dateKey: string): string {
     day: "numeric",
     year: y !== new Date().getFullYear() ? "numeric" : undefined,
   });
+}
+
+// ---------------------------------------------------------------------------
+// Projects
+// ---------------------------------------------------------------------------
+
+export type ProjectColor =
+  | "pine"
+  | "brick"
+  | "amber"
+  | "olive"
+  | "stone"
+  | "bronze";
+
+export const PROJECT_COLORS: {
+  id: ProjectColor;
+  label: string;
+  colorVar: string;
+}[] = [
+  { id: "pine", label: "Pine", colorVar: "proj-pine" },
+  { id: "brick", label: "Brick", colorVar: "proj-brick" },
+  { id: "amber", label: "Amber", colorVar: "proj-amber" },
+  { id: "olive", label: "Olive", colorVar: "proj-olive" },
+  { id: "stone", label: "Stone", colorVar: "proj-stone" },
+  { id: "bronze", label: "Bronze", colorVar: "proj-bronze" },
+];
+
+export const PROJECT_COLOR_KEYS = PROJECT_COLORS.map((c) => c.id);
+
+export const PROJECT_COLOR_MAP: Record<
+  string,
+  { id: ProjectColor; label: string; colorVar: string }
+> = Object.fromEntries(PROJECT_COLORS.map((c) => [c.id, c]));
+
+export interface Project {
+  id: string;
+  name: string;
+  color: ProjectColor;
+  archived: boolean;
+  createdAt: string;
+  updatedAt: string;
 }

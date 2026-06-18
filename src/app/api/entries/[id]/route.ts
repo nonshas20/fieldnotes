@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,10 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const user = await getSession();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const { id } = await params;
 
   let body: Record<string, unknown>;
@@ -26,7 +31,10 @@ export async function PATCH(
   if (typeof body.title === "string") {
     const title = body.title.trim();
     if (!title) {
-      return NextResponse.json({ error: "Title cannot be empty" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Title cannot be empty" },
+        { status: 400 }
+      );
     }
     data.title = title.slice(0, 240);
   }
@@ -48,6 +56,18 @@ export async function PATCH(
       if (!isNaN(parsed.getTime())) data.date = body.date;
     }
   }
+  if (body.projectId !== undefined) {
+    const pid = body.projectId;
+    if (pid === null || pid === "") {
+      data.projectId = null;
+    } else if (typeof pid === "string") {
+      const exists = await db.project.findUnique({
+        where: { id: pid },
+        select: { id: true },
+      });
+      if (exists) data.projectId = exists.id;
+    }
+  }
 
   const entry = await db.entry.update({ where: { id }, data });
   return NextResponse.json({ entry });
@@ -58,6 +78,10 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const user = await getSession();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const { id } = await params;
   const existing = await db.entry.findUnique({ where: { id } });
   if (!existing) {

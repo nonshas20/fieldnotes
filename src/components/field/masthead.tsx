@@ -2,14 +2,25 @@
 
 import * as React from "react";
 import { motion } from "framer-motion";
+import { FolderKanban, LogOut } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
+import { cn } from "@/lib/utils";
 
 interface MastheadProps {
   streak: number;
   weekCount: number;
+  userName?: string;
+  onOpenProjects?: () => void;
+  onSignOut?: () => void;
 }
 
-export function Masthead({ streak, weekCount }: MastheadProps) {
+export function Masthead({
+  streak,
+  weekCount,
+  userName,
+  onOpenProjects,
+  onSignOut,
+}: MastheadProps) {
   const now = new Date();
   const weekday = now.toLocaleDateString("en-US", { weekday: "long" });
   const monthDay = now.toLocaleDateString("en-US", {
@@ -24,7 +35,30 @@ export function Masthead({ streak, weekCount }: MastheadProps) {
         <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
           Field Notes
         </span>
-        <ThemeToggle />
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenProjects}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border border-border bg-card/60 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            )}
+          >
+            <FolderKanban className="h-3.5 w-3.5" />
+            Projects
+          </button>
+          <ThemeToggle />
+          {onSignOut && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label="Sign out"
+              title={userName ? `Sign out (${userName})` : "Sign out"}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card/60 text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* masthead rule */}

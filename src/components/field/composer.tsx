@@ -5,21 +5,37 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Plus, ChevronDown, Loader2, CornerDownLeft } from "lucide-react";
 import { CategoryPicker } from "./category-chip";
 import { FocusPips } from "./focus-pips";
-import { useCreateEntry } from "@/components/providers";
+import { ProjectSelect } from "./project-select";
+import { useCreateEntry, useProjects } from "@/components/providers";
 import { useToast } from "@/hooks/use-toast";
 import { type Category } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function Composer({ defaultDate }: { defaultDate?: string }) {
+export function Composer({
+  defaultDate,
+  defaultProjectId,
+}: {
+  defaultDate?: string;
+  defaultProjectId?: string | null;
+}) {
   const [title, setTitle] = React.useState("");
   const [note, setNote] = React.useState("");
   const [showNote, setShowNote] = React.useState(false);
   const [category, setCategory] = React.useState<Category>("shipped");
   const [focus, setFocus] = React.useState(3);
+  const [projectId, setProjectId] = React.useState<string | null>(
+    defaultProjectId ?? null
+  );
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
   const create = useCreateEntry();
+  const { data: projects = [] } = useProjects();
   const { toast } = useToast();
+
+  // When the active project filter changes, follow it in the composer.
+  React.useEffect(() => {
+    setProjectId(defaultProjectId ?? null);
+  }, [defaultProjectId]);
 
   // auto-grow textarea
   React.useEffect(() => {
@@ -55,6 +71,7 @@ export function Composer({ defaultDate }: { defaultDate?: string }) {
         category,
         focus,
         date: defaultDate,
+        projectId,
       });
       reset();
     } catch (e) {
@@ -64,7 +81,7 @@ export function Composer({ defaultDate }: { defaultDate?: string }) {
         variant: "destructive",
       });
     }
-  }, [title, note, category, focus, defaultDate, create, reset, toast]);
+  }, [title, note, category, focus, defaultDate, projectId, create, reset, toast]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
@@ -124,7 +141,12 @@ export function Composer({ defaultDate }: { defaultDate?: string }) {
         <CategoryPicker value={category} onChange={setCategory} size="sm" />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <ProjectSelect
+              projects={projects}
+              value={projectId}
+              onChange={setProjectId}
+            />
             <FocusPips value={focus} onChange={setFocus} />
             <button
               type="button"

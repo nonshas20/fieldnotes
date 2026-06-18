@@ -52,6 +52,14 @@
   --color-cat-fixed: var(--cat-fixed);
   --color-cat-led: var(--cat-led);
   --color-cat-other: var(--cat-other);
+
+  /* Project earth tones */
+  --color-proj-pine: var(--proj-pine);
+  --color-proj-brick: var(--proj-brick);
+  --color-proj-amber: var(--proj-amber);
+  --color-proj-olive: var(--proj-olive);
+  --color-proj-stone: var(--proj-stone);
+  --color-proj-bronze: var(--proj-bronze);
 }
 
 :root {
@@ -86,6 +94,13 @@
   --cat-fixed: oklch(0.58 0.1 145);      /* sage */
   --cat-led: oklch(0.48 0.1 60);         /* bronze */
   --cat-other: oklch(0.55 0.01 60);      /* stone */
+
+  --proj-pine: oklch(0.46 0.09 165);
+  --proj-brick: oklch(0.54 0.16 28);
+  --proj-amber: oklch(0.62 0.13 75);
+  --proj-olive: oklch(0.5 0.08 110);
+  --proj-stone: oklch(0.55 0.015 60);
+  --proj-bronze: oklch(0.5 0.08 55);
 
   --chart-1: oklch(0.55 0.16 38);
   --chart-2: oklch(0.52 0.09 165);
@@ -132,6 +147,13 @@
   --cat-fixed: oklch(0.7 0.09 145);
   --cat-led: oklch(0.64 0.09 60);
   --cat-other: oklch(0.62 0.01 60);
+
+  --proj-pine: oklch(0.66 0.09 165);
+  --proj-brick: oklch(0.7 0.15 30);
+  --proj-amber: oklch(0.75 0.13 75);
+  --proj-olive: oklch(0.66 0.08 110);
+  --proj-stone: oklch(0.62 0.015 60);
+  --proj-bronze: oklch(0.64 0.09 55);
 
   --chart-1: oklch(0.7 0.14 42);
   --chart-2: oklch(0.68 0.08 165);

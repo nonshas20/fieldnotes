@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth";
 import { toDateKey } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/entries?days=14  — returns entries grouped by day (most recent first)
+async function requireUser() {
+  const user = await getSession();
+  if (!user) return null;
+  return user;
+}
+
+// GET /api/entries?days=60  — returns entries (most recent first)
 export async function GET(req: NextRequest) {
+  if (!(await requireUser())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const daysParam = Number(req.nextUrl.searchParams.get("days") ?? "30");
   const days = Math.min(Math.max(isNaN(daysParam) ? 30 : daysParam, 1), 365);
 
@@ -23,6 +33,10 @@ export async function GET(req: NextRequest) {
 
 // POST /api/entries  — create a new entry
 export async function POST(req: NextRequest) {
+  if (!(await requireUser())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   let body: Record<string, unknown>;
   try {
     body = await req.json();
@@ -53,7 +67,16 @@ export async function POST(req: NextRequest) {
   const focusRaw = Number(body.focus ?? 3);
   const focus = Math.min(Math.max(isNaN(focusRaw) ? 3 : focusRaw, 1), 5);
 
-  // Allow overriding the day (for history logging); default to today.
+  // projectId (optional). Validate it exists when provided.
+  let projectId: string | null = null;
+  if (typeof body.projectId === "string" && body.projectId.length > 0) {
+    const exists = await db.project.findUnique({
+      where: { id: body.projectId },
+      select: { id: true },
+    });
+    if (exists) projectId = exists.id;
+  }
+
   const dateRaw = body.date ? String(body.date) : toDateKey();
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateRaw);
   let date = toDateKey();
@@ -71,6 +94,7 @@ export async function POST(req: NextRequest) {
       note: note?.slice(0, 2000) ?? null,
       category,
       focus,
+      projectId,
       date,
     },
   });

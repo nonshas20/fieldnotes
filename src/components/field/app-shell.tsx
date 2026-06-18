@@ -1,0 +1,176 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { QueryProvider, useEntries, useProjects } from "@/components/providers";
+import { Masthead } from "@/components/field/masthead";
+import { Composer } from "@/components/field/composer";
+import { EntryList } from "@/components/field/entry-list";
+import { StatsRail } from "@/components/field/stats-rail";
+import { ProjectFilter } from "@/components/field/project-filter";
+import { ProjectsSheet } from "@/components/field/projects-sheet";
+import { LoginCard } from "@/components/field/login-card";
+import { computeStats } from "@/lib/stats";
+import type { SessionUser } from "@/lib/auth";
+import { useToast } from "@/hooks/use-toast";
+
+function FieldNotesApp({ user }: { user: SessionUser }) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const { data: entries = [], isLoading } = useEntries(60);
+  const { data: projects = [] } = useProjects();
+
+  // project filter: null = all, "__untagged__" = untagged, otherwise projectId
+  const [projectFilter, setProjectFilter] = React.useState<string | null>(null);
+  const [projectsOpen, setProjectsOpen] = React.useState(false);
+
+  // If the selected project gets deleted/archived-out, fall back to "all".
+  React.useEffect(() => {
+    if (
+      projectFilter &&
+      projectFilter !== "__untagged__" &&
+      !projects.some((p) => p.id === projectFilter && !p.archived)
+    ) {
+      setProjectFilter(null);
+    }
+  }, [projects, projectFilter]);
+
+  const filteredEntries = React.useMemo(() => {
+    if (projectFilter === null) return entries;
+    if (projectFilter === "__untagged__") {
+      return entries.filter((e) => !e.projectId);
+    }
+    return entries.filter((e) => e.projectId === projectFilter);
+  }, [entries, projectFilter]);
+
+  const stats = React.useMemo(
+    () => computeStats(filteredEntries),
+    [filteredEntries]
+  );
+
+  const signOut = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.refresh();
+    } catch {
+      toast({ title: "Couldn't sign out", variant: "destructive" });
+    }
+  };
+
+  // The composer's default project follows the active filter (when it's a
+  // real project, not "all" or "untagged").
+  const composerProjectId =
+    projectFilter && projectFilter !== "__untagged__" ? projectFilter : null;
+  const activeFilterProject = projects.find((p) => p.id === projectFilter);
+
+  return (
+    <div className="relative z-10 flex min-h-screen flex-col">
+      <Masthead
+        streak={stats.streak}
+        weekCount={stats.weekCount}
+        userName={user.name}
+        onOpenProjects={() => setProjectsOpen(true)}
+        onSignOut={signOut}
+      />
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        {/* active filter banner */}
+        {activeFilterProject && (
+          <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em]">
+              Filtering by
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/60 px-2.5 py-0.5 font-mono text-[11px]">
+              <span
+                aria-hidden
+                className="h-2 w-2 rounded-full"
+                style={{
+                  backgroundColor: `var(--color-proj-${activeFilterProject.color})`,
+                }}
+              />
+              {activeFilterProject.name}
+            </span>
+            <button
+              type="button"
+              onClick={() => setProjectFilter(null)}
+              className="font-mono text-[10px] uppercase tracking-wider text-primary hover:underline"
+            >
+              Clear
+            </button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="flex flex-col gap-8">
+            <Composer defaultProjectId={composerProjectId} />
+            {isLoading ? (
+              <EntriesSkeleton />
+            ) : (
+              <EntryList entries={filteredEntries} />
+            )}
+          </div>
+
+          <div className="flex flex-col gap-4 lg:sticky lg:top-36 lg:self-start">
+            <StatsRail stats={stats} />
+            <ProjectFilter
+              selected={projectFilter}
+              onSelect={setProjectFilter}
+              entries={entries}
+            />
+          </div>
+        </div>
+      </main>
+
+      <footer className="mt-auto border-t border-border/60 bg-background/60">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-center sm:flex-row sm:px-6 sm:text-left">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+            Field Notes · a daily work dispatch
+          </p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70">
+            Signed in as {user.email} · Built for Supabase + Cloudflare
+          </p>
+        </div>
+      </footer>
+
+      <ProjectsSheet open={projectsOpen} onOpenChange={setProjectsOpen} />
+    </div>
+  );
+}
+
+function EntriesSkeleton() {
+  return (
+    <div className="flex flex-col gap-8">
+      {[0, 1].map((g) => (
+        <div key={g} className="flex flex-col gap-3">
+          <div className="h-6 w-40 animate-pulse rounded bg-muted" />
+          <div className="flex flex-col gap-2.5">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-20 animate-pulse rounded-xl border border-border bg-card/40"
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// AppShell wraps both the login screen and the authenticated app in a single
+// QueryProvider so hooks called inside FieldNotesApp / LoginCard have a client.
+export function AppShell({
+  initialSession,
+}: {
+  initialSession: SessionUser | null;
+}) {
+  return (
+    <QueryProvider>
+      {initialSession ? (
+        <FieldNotesApp user={initialSession} />
+      ) : (
+        <LoginCard />
+      )}
+    </QueryProvider>
+  );
+}

@@ -6,7 +6,13 @@ import { Trash2, Pencil, Check, X } from "lucide-react";
 import { CATEGORY_MAP, type Entry, type Category } from "@/lib/types";
 import { CategoryPicker } from "./category-chip";
 import { FocusPips } from "./focus-pips";
-import { useDeleteEntry, useUpdateEntry } from "@/components/providers";
+import { ProjectBadge } from "./project-badge";
+import { ProjectSelect } from "./project-select";
+import {
+  useDeleteEntry,
+  useProjects,
+  useUpdateEntry,
+} from "@/components/providers";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -22,12 +28,17 @@ export function EntryCard({ entry }: EntryCardProps) {
     entry.category as Category
   );
   const [focus, setFocus] = React.useState(entry.focus);
+  const [projectId, setProjectId] = React.useState<string | null>(
+    entry.projectId
+  );
 
   const del = useDeleteEntry();
   const update = useUpdateEntry();
+  const { data: projects = [] } = useProjects();
   const { toast } = useToast();
 
   const meta = CATEGORY_MAP[entry.category] ?? CATEGORY_MAP.other;
+  const project = projects.find((p) => p.id === entry.projectId) ?? null;
   const time = new Date(entry.createdAt).toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",
@@ -38,6 +49,7 @@ export function EntryCard({ entry }: EntryCardProps) {
     setNote(entry.note ?? "");
     setCategory(entry.category as Category);
     setFocus(entry.focus);
+    setProjectId(entry.projectId);
     setEditing(true);
   };
 
@@ -46,7 +58,13 @@ export function EntryCard({ entry }: EntryCardProps) {
     try {
       await update.mutateAsync({
         id: entry.id,
-        patch: { title: title.trim(), note: note.trim(), category, focus },
+        patch: {
+          title: title.trim(),
+          note: note.trim(),
+          category,
+          focus,
+          projectId,
+        },
       });
       setEditing(false);
     } catch (e) {
@@ -93,7 +111,14 @@ export function EntryCard({ entry }: EntryCardProps) {
         />
         <div className="mt-3 flex flex-col gap-3">
           <CategoryPicker value={category} onChange={setCategory} size="sm" />
-          <FocusPips value={focus} onChange={setFocus} />
+          <div className="flex flex-wrap items-center gap-3">
+            <ProjectSelect
+              projects={projects}
+              value={projectId}
+              onChange={setProjectId}
+            />
+            <FocusPips value={focus} onChange={setFocus} />
+          </div>
         </div>
         <div className="mt-3 flex justify-end gap-2">
           <button
@@ -140,6 +165,7 @@ export function EntryCard({ entry }: EntryCardProps) {
               <span aria-hidden>{meta.glyph}</span>
               {meta.label}
             </span>
+            {project && <ProjectBadge project={project} />}
             <span className="font-mono text-[10px] text-muted-foreground/70">
               · {time}
             </span>
