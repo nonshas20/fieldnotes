@@ -97,9 +97,9 @@ export function ProjectsSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-md overflow-y-auto scroll-area-fancy"
+        className="w-full overflow-y-auto scroll-area-fancy px-5 pb-8 sm:max-w-md sm:px-6"
       >
-        <SheetHeader>
+        <SheetHeader className="px-0 pt-1">
           <SheetTitle className="flex items-center gap-2 font-serif text-2xl">
             <FolderKanban className="h-5 w-5 text-primary" />
             Projects

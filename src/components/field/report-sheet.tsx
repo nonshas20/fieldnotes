@@ -87,9 +87,9 @@ export function ReportSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full overflow-y-auto scroll-area-fancy sm:max-w-lg lg:max-w-xl"
+        className="w-full overflow-y-auto scroll-area-fancy px-5 pb-8 sm:max-w-lg sm:px-6 lg:max-w-xl"
       >
-        <SheetHeader>
+        <SheetHeader className="px-0 pt-1">
           <SheetTitle className="flex items-center gap-2 font-serif text-2xl">
             <Sparkles className="h-5 w-5 text-primary" />
             AI Dispatch
