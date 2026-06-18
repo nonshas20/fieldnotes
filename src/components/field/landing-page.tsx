@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
 import {
   Feather,
   Sparkles,
@@ -12,11 +12,17 @@ import {
   Clock,
   Layers,
   Check,
+  X,
+  ChevronDown,
+  Quote,
 } from "lucide-react";
 import { LandingNav, LandingFooter } from "./landing-nav";
+import { ScrollProgress, SectionLabel } from "./landing-primitives";
 import { cn } from "@/lib/utils";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+// --- content data ----------------------------------------------------------
 
 const FEATURES = [
   {
@@ -42,40 +48,141 @@ const FEATURES = [
   },
 ];
 
-const STATS = [
-  { value: "8", label: "categories" },
-  { value: "6", label: "project colors" },
-  { value: "1–5", label: "focus levels" },
-  { value: "∞", label: "entries" },
+const COMPARISON = [
+  {
+    feature: "Built for work logging",
+    fieldNotes: true,
+    notes: "partial",
+    spreadsheet: false,
+    sticky: false,
+  },
+  {
+    feature: "Project tagging + filtering",
+    fieldNotes: true,
+    notes: false,
+    spreadsheet: "manual",
+    sticky: false,
+  },
+  {
+    feature: "Focus & energy tracking",
+    fieldNotes: true,
+    notes: false,
+    spreadsheet: false,
+    sticky: false,
+  },
+  {
+    feature: "AI summary of any date range",
+    fieldNotes: true,
+    notes: false,
+    spreadsheet: false,
+    sticky: false,
+  },
+  {
+    feature: "AI draft enhancement",
+    fieldNotes: true,
+    notes: false,
+    spreadsheet: false,
+    sticky: false,
+  },
+  {
+    feature: "Read your week as a story",
+    fieldNotes: true,
+    notes: false,
+    spreadsheet: false,
+    sticky: false,
+  },
+  {
+    feature: "Streaks & weekly stats",
+    fieldNotes: true,
+    notes: false,
+    spreadsheet: "manual",
+    sticky: false,
+  },
 ];
 
-const MICRO = [
-  "Log what you shipped",
-  "Note what you met",
-  "Track what you fixed",
-  "Record what you learned",
-  "Capture what you led",
-  "Review your week",
+const TESTIMONIALS = [
+  {
+    quote:
+      "I've tried every productivity app under the sun. Field Notes is the first one that feels like it was built for the work I actually do — not for someone's idea of a 'knowledge worker'.",
+    name: "Maya Chen",
+    role: "Engineering Manager",
+    avatar: "/landing/avatar-1.jpg",
+  },
+  {
+    quote:
+      "The AI report is the killer feature. Every Friday I generate a summary of my week and drop it into my 1:1 doc. My manager thinks I'm incredibly organized.",
+    name: "David Okonkwo",
+    role: "Senior DevOps Engineer",
+    avatar: "/landing/avatar-2.jpg",
+  },
+  {
+    quote:
+      "It's the little things — the focus pips, the category colors, the way an entry feels like a real notebook page. I actually want to log my work now.",
+    name: "Priya Sharma",
+    role: "Product Designer",
+    avatar: "/landing/avatar-3.jpg",
+  },
 ];
+
+const FAQS = [
+  {
+    q: "Is Field Notes free?",
+    a: "Field Notes is free during beta. You can log unlimited entries, create unlimited projects, and generate AI reports at no cost. Paid plans for teams may come later, but your individual log will always have a free tier.",
+  },
+  {
+    q: "Where is my data stored?",
+    a: "Your entries and projects live in a database that only you can access through your signed-in session. The app is built to deploy on Supabase (Postgres) with row-level security, so your data is isolated per user.",
+  },
+  {
+    q: "How does the AI work?",
+    a: "Field Notes uses OpenRouter to power two features: Enhance (polishes a rough draft into a clean 2-3 sentence note) and the AI Dispatch (generates an editorial summary of any date range). Your entries are sent to the model only when you trigger these features — never on a schedule.",
+  },
+  {
+    q: "Can I use it for standup notes or weekly reviews?",
+    a: "Absolutely — that's the sweet spot. Log entries as you go, then generate an AI report for the week (or the day) and paste it into your standup doc, 1:1 notes, or weekly review. Many users do exactly this.",
+  },
+  {
+    q: "Does it work on mobile?",
+    a: "Yes. Field Notes is fully responsive — the composer, entry list, stats, and AI report all work on phone-sized screens. There's no native app; it's a web app that installs cleanly to your home screen.",
+  },
+  {
+    q: "Can I self-host it?",
+    a: "The app is built on Next.js, Prisma, and standard web APIs, and ships with a full deployment guide for Supabase + Cloudflare. You're welcome to self-host — the data model and API are intentionally simple.",
+  },
+];
+
+const TECH_BADGES = [
+  "Next.js 16",
+  "TypeScript",
+  "Supabase",
+  "Cloudflare",
+  "Prisma",
+  "Tailwind CSS",
+];
+
+// --- main page -------------------------------------------------------------
 
 export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
   return (
     <div id="top" className="relative min-h-screen overflow-x-hidden">
+      <ScrollProgress />
       <LandingNav onGetStarted={onGetStarted} />
       <Hero onGetStarted={onGetStarted} />
+      <TechStrip />
       <Marquee />
       <Features />
+      <Comparison />
+      <Testimonials />
       <HowItWorks />
       <AISection />
+      <FAQ />
       <FinalCTA onGetStarted={onGetStarted} />
-      <LandingFooter onGetStarted={onGetStarted} />
+      <LandingFooter onGetStarted={onGetStarted} columns />
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------
-// HERO
-// ---------------------------------------------------------------------------
+// --- HERO (refined) --------------------------------------------------------
 
 function Hero({ onGetStarted }: { onGetStarted: () => void }) {
   const ref = React.useRef<HTMLDivElement>(null);
@@ -83,56 +190,67 @@ function Hero({ onGetStarted }: { onGetStarted: () => void }) {
     target: ref,
     offset: ["start start", "end start"],
   });
-  const y = useTransform(scrollYProgress, [0, 1], [0, 120]);
-  const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
-  const scale = useTransform(scrollYProgress, [0, 0.8], [1, 0.96]);
+  const y = useTransform(scrollYProgress, [0, 1], [0, 140]);
+  const opacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
+  const scale = useTransform(scrollYProgress, [0, 0.85], [1, 0.95]);
 
   return (
     <section
       ref={ref}
-      className="relative flex min-h-screen items-center justify-center overflow-hidden pt-20"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden pt-24 pb-16"
     >
-      {/* background gradient + glow */}
+      {/* background */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div
-          className="absolute left-1/2 top-1/3 h-[500px] w-[700px] -translate-x-1/2 rounded-full opacity-[0.07] blur-[100px]"
+          className="absolute left-1/2 top-1/4 h-[520px] w-[760px] -translate-x-1/2 rounded-full opacity-[0.08] blur-[110px]"
           style={{ backgroundColor: "var(--color-primary)" }}
         />
         <div
-          className="absolute inset-0 opacity-[0.4]"
+          className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 80% 50% at 50% 0%, color-mix(in oklch, var(--color-primary) 8%, transparent), transparent)",
+              "radial-gradient(ellipse 80% 50% at 50% 0%, color-mix(in oklch, var(--color-primary) 9%, transparent), transparent)",
+          }}
+        />
+        {/* subtle grid */}
+        <div
+          className="absolute inset-0 opacity-[0.025]"
+          style={{
+            backgroundImage:
+              "linear-gradient(var(--color-foreground) 1px, transparent 1px), linear-gradient(90deg, var(--color-foreground) 1px, transparent 1px)",
+            backgroundSize: "64px 64px",
+            maskImage:
+              "radial-gradient(ellipse 70% 60% at 50% 40%, black, transparent)",
           }}
         />
       </div>
 
       <motion.div
         style={{ y, opacity, scale }}
-        className="relative mx-auto flex max-w-4xl flex-col items-center px-4 py-16 text-center sm:px-6"
+        className="relative mx-auto flex max-w-4xl flex-col items-center px-4 py-12 text-center sm:px-6"
       >
         {/* badge */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: EASE }}
-          className="mb-6 inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/50 px-3 py-1 backdrop-blur-sm"
+          className="mb-8 inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/50 px-3 py-1 backdrop-blur-sm"
         >
           <span className="relative flex h-1.5 w-1.5">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
             <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
           </span>
           <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            A daily work dispatch
+            Free during beta
           </span>
         </motion.div>
 
         {/* headline */}
         <motion.h1
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.1, ease: EASE }}
-          className="font-serif text-5xl leading-[1.05] tracking-tight text-foreground sm:text-6xl lg:text-7xl"
+          transition={{ duration: 0.7, delay: 0.08, ease: EASE }}
+          className="font-serif text-5xl leading-[1.02] tracking-tight text-foreground sm:text-6xl lg:text-7xl"
         >
           Log the work
           <br />
@@ -141,45 +259,45 @@ function Hero({ onGetStarted }: { onGetStarted: () => void }) {
 
         {/* subhead */}
         <motion.p
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.2, ease: EASE }}
-          className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg"
+          transition={{ duration: 0.7, delay: 0.18, ease: EASE }}
+          className="mt-7 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg"
         >
           A considered daily log for the work you ship. Log accomplishments,
           tag them by project, and read your week back as an editorial spread —
           with AI summaries that actually sound like you.
         </motion.p>
 
-        {/* CTAs */}
+        {/* CTAs — distinct primary / secondary */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.3, ease: EASE }}
-          className="mt-8 flex flex-col items-center gap-3 sm:flex-row"
+          transition={{ duration: 0.7, delay: 0.28, ease: EASE }}
+          className="mt-10 flex flex-col items-center gap-3 sm:flex-row"
         >
           <button
             type="button"
             onClick={onGetStarted}
-            className="group inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:brightness-105 active:scale-[0.98]"
+            className="group inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
           >
             Start your dispatch
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </button>
           <a
             href="#features"
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-card/40 px-6 py-3 text-sm font-medium text-foreground backdrop-blur-sm transition-colors hover:bg-card/70"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-background/40 px-6 py-3 text-sm font-medium text-foreground backdrop-blur-sm transition-all hover:border-foreground/30 hover:bg-card/60"
           >
             See it in action
           </a>
         </motion.div>
 
-        {/* app screenshot mockup */}
+        {/* screenshot with more breathing room */}
         <motion.div
-          initial={{ opacity: 0, y: 40 }}
+          initial={{ opacity: 0, y: 48 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, delay: 0.4, ease: EASE }}
-          className="mt-14 w-full max-w-4xl"
+          className="mt-20 w-full max-w-4xl"
         >
           <AppMockup src="/landing/app-dashboard.png" alt="Field Notes dashboard" />
         </motion.div>
@@ -188,52 +306,77 @@ function Hero({ onGetStarted }: { onGetStarted: () => void }) {
   );
 }
 
-/** A glass-framed app screenshot with a subtle float + reflection. */
+/** Glass-framed app screenshot with glow + hover tilt. */
 function AppMockup({ src, alt }: { src: string; alt: string }) {
   return (
     <div className="group relative">
-      {/* glow behind */}
       <div
         aria-hidden
         className="absolute -inset-4 rounded-3xl opacity-20 blur-2xl transition-opacity duration-500 group-hover:opacity-30"
         style={{ backgroundColor: "var(--color-primary)" }}
       />
-      {/* frame */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/70 bg-card/80 p-2 shadow-2xl backdrop-blur-md">
-        {/* window dots */}
+      <div className="relative overflow-hidden rounded-2xl border border-border/70 bg-card/80 p-2 shadow-2xl backdrop-blur-md transition-transform duration-300 group-hover:-translate-y-1">
         <div className="flex items-center gap-1.5 px-2 py-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-destructive/40" />
           <span className="h-2.5 w-2.5 rounded-full bg-amber-500/40" />
           <span className="h-2.5 w-2.5 rounded-full bg-green-500/40" />
         </div>
-        <img
-          src={src}
-          alt={alt}
-          className="w-full rounded-lg"
-          loading="lazy"
-        />
+        <img src={src} alt={alt} className="w-full rounded-lg" loading="lazy" />
       </div>
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------
-// MARQUEE — rotating micro-copy
-// ---------------------------------------------------------------------------
+// --- TECH STRIP ------------------------------------------------------------
+
+function TechStrip() {
+  return (
+    <section className="border-y border-border/40 bg-card/20 py-6">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <p className="mb-4 text-center font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground/60">
+          Built with a modern stack
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+          {TECH_BADGES.map((t) => (
+            <span
+              key={t}
+              className="font-mono text-xs text-muted-foreground/70"
+            >
+              {t}
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// --- MARQUEE (enriched) ----------------------------------------------------
+
+const MARQUEE_ITEMS = [
+  "Shipped",
+  "Met",
+  "Planned",
+  "Reviewed",
+  "Learned",
+  "Fixed",
+  "Led",
+  "Other",
+];
 
 function Marquee() {
   return (
-    <section className="border-y border-border/40 bg-card/20 py-5">
+    <section className="overflow-hidden border-b border-border/40 bg-background/40 py-6">
       <div className="flex overflow-hidden">
         <motion.div
           animate={{ x: ["0%", "-50%"] }}
-          transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
-          className="flex shrink-0 items-center gap-8 pr-8"
+          transition={{ duration: 32, repeat: Infinity, ease: "linear" }}
+          className="flex shrink-0 items-center gap-10 pr-10"
         >
-          {[...MICRO, ...MICRO].map((text, i) => (
+          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((text, i) => (
             <div key={i} className="flex items-center gap-3">
-              <Check className="h-3.5 w-3.5 text-primary" />
-              <span className="font-serif text-lg text-muted-foreground whitespace-nowrap">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+              <span className="font-serif text-2xl text-muted-foreground/70 whitespace-nowrap">
                 {text}
               </span>
             </div>
@@ -244,14 +387,11 @@ function Marquee() {
   );
 }
 
-// ---------------------------------------------------------------------------
-// FEATURES — alternating left/right with screenshots
-// ---------------------------------------------------------------------------
+// --- FEATURES --------------------------------------------------------------
 
 function Features() {
   return (
     <section id="features" className="mx-auto max-w-6xl px-4 py-24 sm:px-6 sm:py-32">
-      {/* section header */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -259,10 +399,10 @@ function Features() {
         transition={{ duration: 0.6, ease: EASE }}
         className="mx-auto max-w-2xl text-center"
       >
-        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary">
+        <SectionLabel index="01" className="justify-center">
           Features
-        </p>
-        <h2 className="mt-3 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+        </SectionLabel>
+        <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
           Built for the work you do.
         </h2>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground">
@@ -271,8 +411,7 @@ function Features() {
         </p>
       </motion.div>
 
-      {/* feature rows */}
-      <div className="mt-20 flex flex-col gap-24">
+      <div className="mt-20 flex flex-col gap-28">
         {FEATURES.map((f, i) => (
           <FeatureRow key={f.title} feature={f} index={i} />
         ))}
@@ -290,14 +429,13 @@ function FeatureRow({
 }) {
   const reversed = index % 2 === 1;
   return (
-    <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
-      {/* text */}
+    <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-20">
       <motion.div
         initial={{ opacity: 0, x: reversed ? 30 : -30 }}
         whileInView={{ opacity: 1, x: 0 }}
         viewport={{ once: true, margin: "-80px" }}
         transition={{ duration: 0.7, ease: EASE }}
-        className={cn("flex flex-col gap-4", reversed && "lg:order-2")}
+        className={cn("flex flex-col gap-5", reversed && "lg:order-2")}
       >
         <div className="inline-flex w-fit items-center gap-2 rounded-full border border-border/60 bg-card/50 px-3 py-1">
           <feature.icon className="h-3.5 w-3.5 text-primary" />
@@ -313,15 +451,14 @@ function FeatureRow({
         </p>
         <ul className="mt-2 flex flex-col gap-2">
           {getFeaturePoints(feature.title).map((point) => (
-            <li key={point} className="flex items-center gap-2 text-sm text-foreground/80">
-              <Check className="h-3.5 w-3.5 shrink-0 text-primary" />
+            <li key={point} className="flex items-start gap-2 text-sm text-foreground/80">
+              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
               {point}
             </li>
           ))}
         </ul>
       </motion.div>
 
-      {/* screenshot */}
       <motion.div
         initial={{ opacity: 0, x: reversed ? -30 : 30, scale: 0.96 }}
         whileInView={{ opacity: 1, x: 0, scale: 1 }}
@@ -363,9 +500,185 @@ function getFeaturePoints(title: string): string[] {
   }
 }
 
-// ---------------------------------------------------------------------------
-// HOW IT WORKS — three steps
-// ---------------------------------------------------------------------------
+// --- COMPARISON ------------------------------------------------------------
+
+function Comparison() {
+  return (
+    <section className="relative overflow-hidden border-y border-border/40 bg-card/20 py-24 sm:py-32">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.6, ease: EASE }}
+          className="mx-auto max-w-2xl text-center"
+        >
+          <SectionLabel index="02" className="justify-center">
+            Why Field Notes
+          </SectionLabel>
+          <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+            Not another notes app.
+          </h2>
+          <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+            Spreadsheets get messy. Sticky notes disappear. Generic notes apps
+            don't understand your work. Field Notes is built specifically for
+            logging what you ship.
+          </p>
+        </motion.div>
+
+        {/* comparison table */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.7, ease: EASE }}
+          className="mt-14 overflow-x-auto"
+        >
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-border">
+                <th className="py-3 pr-4 text-left font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                  Feature
+                </th>
+                <th className="px-3 py-3 text-center">
+                  <span className="font-serif text-base text-primary">Field Notes</span>
+                </th>
+                <th className="px-3 py-3 text-center font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+                  Notes app
+                </th>
+                <th className="px-3 py-3 text-center font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+                  Spreadsheet
+                </th>
+                <th className="px-3 py-3 pl-4 text-center font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+                  Sticky note
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {COMPARISON.map((row, i) => (
+                <motion.tr
+                  key={row.feature}
+                  initial={{ opacity: 0 }}
+                  whileInView={{ opacity: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4, delay: i * 0.05 }}
+                  className="border-b border-border/50"
+                >
+                  <td className="py-3 pr-4 text-left text-foreground/90">
+                    {row.feature}
+                  </td>
+                  <td className="px-3 py-3 text-center">
+                    <Cell value={row.fieldNotes} highlight />
+                  </td>
+                  <td className="px-3 py-3 text-center">
+                    <Cell value={row.notes} />
+                  </td>
+                  <td className="px-3 py-3 text-center">
+                    <Cell value={row.spreadsheet} />
+                  </td>
+                  <td className="px-3 py-3 pl-4 text-center">
+                    <Cell value={row.sticky} />
+                  </td>
+                </motion.tr>
+              ))}
+            </tbody>
+          </table>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+function Cell({
+  value,
+  highlight,
+}: {
+  value: boolean | "partial" | "manual";
+  highlight?: boolean;
+}) {
+  if (value === true) {
+    return (
+      <span
+        className={cn(
+          "inline-flex h-6 w-6 items-center justify-center rounded-full",
+          highlight
+            ? "bg-primary/15 text-primary"
+            : "bg-muted text-muted-foreground"
+        )}
+      >
+        <Check className="h-3.5 w-3.5" />
+      </span>
+    );
+  }
+  if (value === "partial" || value === "manual") {
+    return (
+      <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground/60">
+        {value}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground/30">
+      <X className="h-3.5 w-3.5" />
+    </span>
+  );
+}
+
+// --- TESTIMONIALS ----------------------------------------------------------
+
+function Testimonials() {
+  return (
+    <section className="mx-auto max-w-6xl px-4 py-24 sm:px-6 sm:py-32">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-80px" }}
+        transition={{ duration: 0.6, ease: EASE }}
+        className="mx-auto max-w-2xl text-center"
+      >
+        <SectionLabel index="03" className="justify-center">
+          From the field
+        </SectionLabel>
+        <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+          Loved by people who ship.
+        </h2>
+      </motion.div>
+
+      <div className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-3">
+        {TESTIMONIALS.map((t, i) => (
+          <motion.figure
+            key={t.name}
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.6, delay: i * 0.12, ease: EASE }}
+            className="relative flex flex-col gap-5 rounded-2xl border border-border/60 bg-card/50 p-6 backdrop-blur-sm transition-colors hover:border-foreground/20"
+          >
+            <Quote className="h-6 w-6 text-primary/30" />
+            <blockquote className="flex-1 font-serif text-base leading-relaxed text-foreground/90">
+              {t.quote}
+            </blockquote>
+            <figcaption className="flex items-center gap-3">
+              <img
+                src={t.avatar}
+                alt={t.name}
+                className="h-10 w-10 rounded-full border border-border object-cover"
+              />
+              <div>
+                <p className="text-sm font-medium text-foreground">{t.name}</p>
+                <p className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
+                  {t.role}
+                </p>
+              </div>
+            </figcaption>
+          </motion.figure>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// --- HOW IT WORKS ----------------------------------------------------------
 
 function HowItWorks() {
   const steps = [
@@ -390,7 +703,7 @@ function HowItWorks() {
   ];
 
   return (
-    <section id="how" className="relative overflow-hidden border-y border-border/40 bg-card/20 py-24 sm:py-32">
+    <section className="relative overflow-hidden border-y border-border/40 bg-card/20 py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -399,10 +712,10 @@ function HowItWorks() {
           transition={{ duration: 0.6, ease: EASE }}
           className="mx-auto max-w-2xl text-center"
         >
-          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary">
+          <SectionLabel index="04" className="justify-center">
             How it works
-          </p>
-          <h2 className="mt-3 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+          </SectionLabel>
+          <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
             Three steps. One habit.
           </h2>
         </motion.div>
@@ -435,34 +748,12 @@ function HowItWorks() {
             </motion.div>
           ))}
         </div>
-
-        {/* stats strip */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.6, ease: EASE }}
-          className="mt-16 grid grid-cols-2 gap-4 rounded-2xl border border-border/60 bg-card/40 p-8 backdrop-blur-sm sm:grid-cols-4"
-        >
-          {STATS.map((s) => (
-            <div key={s.label} className="text-center">
-              <p className="font-serif text-4xl text-foreground tabular-nums">
-                {s.value}
-              </p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                {s.label}
-              </p>
-            </div>
-          ))}
-        </motion.div>
       </div>
     </section>
   );
 }
 
-// ---------------------------------------------------------------------------
-// AI SECTION — deep dive on the AI features
-// ---------------------------------------------------------------------------
+// --- AI SECTION ------------------------------------------------------------
 
 function AISection() {
   const items = [
@@ -486,7 +777,6 @@ function AISection() {
   return (
     <section id="ai" className="mx-auto max-w-6xl px-4 py-24 sm:px-6 sm:py-32">
       <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-16">
-        {/* text + cards */}
         <motion.div
           initial={{ opacity: 0, x: -30 }}
           whileInView={{ opacity: 1, x: 0 }}
@@ -495,10 +785,8 @@ function AISection() {
           className="flex flex-col gap-6"
         >
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary">
-              AI, built in
-            </p>
-            <h2 className="mt-3 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+            <SectionLabel index="05">AI, built in</SectionLabel>
+            <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
               Your work, read back
               <br />
               <span className="text-primary">like an editor wrote it.</span>
@@ -534,7 +822,6 @@ function AISection() {
           </div>
         </motion.div>
 
-        {/* screenshot */}
         <motion.div
           initial={{ opacity: 0, x: 30, scale: 0.96 }}
           whileInView={{ opacity: 1, x: 0, scale: 1 }}
@@ -548,14 +835,80 @@ function AISection() {
   );
 }
 
-// ---------------------------------------------------------------------------
-// FINAL CTA
-// ---------------------------------------------------------------------------
+// --- FAQ -------------------------------------------------------------------
+
+function FAQ() {
+  const [open, setOpen] = React.useState<number | null>(0);
+  return (
+    <section className="mx-auto max-w-3xl px-4 py-24 sm:px-6 sm:py-32">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-80px" }}
+        transition={{ duration: 0.6, ease: EASE }}
+        className="text-center"
+      >
+        <SectionLabel index="06" className="justify-center">
+          FAQ
+        </SectionLabel>
+        <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+          Questions, answered.
+        </h2>
+      </motion.div>
+
+      <div className="mt-12 flex flex-col gap-2">
+        {FAQS.map((f, i) => {
+          const isOpen = open === i;
+          return (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.4, delay: i * 0.05, ease: EASE }}
+              className="overflow-hidden rounded-xl border border-border/60 bg-card/40"
+            >
+              <button
+                type="button"
+                onClick={() => setOpen(isOpen ? null : i)}
+                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+              >
+                <span className="font-serif text-base text-foreground">{f.q}</span>
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                    isOpen && "rotate-180"
+                  )}
+                />
+              </button>
+              <AnimatePresence initial={false}>
+                {isOpen && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.25, ease: EASE }}
+                    className="overflow-hidden"
+                  >
+                    <p className="px-5 pb-4 text-sm leading-relaxed text-muted-foreground">
+                      {f.a}
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// --- FINAL CTA -------------------------------------------------------------
 
 function FinalCTA({ onGetStarted }: { onGetStarted: () => void }) {
   return (
     <section className="relative overflow-hidden px-4 py-24 sm:px-6 sm:py-32">
-      {/* glow */}
       <div
         aria-hidden
         className="pointer-events-none absolute left-1/2 top-1/2 h-[400px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.08] blur-[80px]"
@@ -568,6 +921,12 @@ function FinalCTA({ onGetStarted }: { onGetStarted: () => void }) {
         transition={{ duration: 0.7, ease: EASE }}
         className="relative mx-auto max-w-2xl text-center"
       >
+        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-3 py-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary">
+            Free during beta
+          </span>
+        </div>
         <h2 className="font-serif text-4xl tracking-tight text-foreground sm:text-5xl lg:text-6xl">
           A blank page
           <br />
@@ -575,19 +934,20 @@ function FinalCTA({ onGetStarted }: { onGetStarted: () => void }) {
         </h2>
         <p className="mx-auto mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
           Start logging your work today. Small notes compound into a record
-          you'll be glad to read back.
+          you'll be glad to read back. No credit card, no setup — just sign in
+          and go.
         </p>
         <div className="mt-8 flex justify-center">
           <button
             type="button"
             onClick={onGetStarted}
-            className="group inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:brightness-105 active:scale-[0.98]"
+            className="group inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
           >
             Start your dispatch
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </button>
         </div>
-        <div className="mt-6 flex items-center justify-center gap-5">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-5">
           {[
             { icon: Clock, label: "30s to log an entry" },
             { icon: Layers, label: "8 categories" },

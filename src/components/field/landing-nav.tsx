@@ -126,27 +126,105 @@ export function LandingNav({ onGetStarted }: { onGetStarted: () => void }) {
   );
 }
 
-export function LandingFooter({ onGetStarted }: { onGetStarted: () => void }) {
+export function LandingFooter({
+  onGetStarted,
+  columns,
+}: {
+  onGetStarted: () => void;
+  columns?: boolean;
+}) {
+  const LINKS = {
+    Product: [
+      { label: "Features", href: "#features" },
+      { label: "How it works", href: "#how" },
+      { label: "AI", href: "#ai" },
+      { label: "FAQ", href: "#" },
+    ],
+    Company: [
+      { label: "About", href: "#" },
+      { label: "Blog", href: "#" },
+      { label: "Careers", href: "#" },
+      { label: "Contact", href: "#" },
+    ],
+    Legal: [
+      { label: "Privacy", href: "#" },
+      { label: "Terms", href: "#" },
+      { label: "Security", href: "#" },
+    ],
+  };
+
   return (
     <footer className="relative overflow-hidden border-t border-border/60 bg-background/60">
-      {/* glow */}
       <div
         aria-hidden
         className="pointer-events-none absolute -bottom-32 left-1/2 h-64 w-[600px] -translate-x-1/2 rounded-full opacity-[0.04] blur-3xl"
         style={{ backgroundColor: "var(--color-primary)" }}
       />
-      <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
-          <div className="flex items-center gap-2.5">
-            <div className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card/60 text-primary">
-              <Feather className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="font-serif text-base text-foreground">Field Notes</p>
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                A daily work dispatch
+      <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        {columns && (
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+            {/* brand column */}
+            <div className="col-span-2 sm:col-span-1">
+              <div className="flex items-center gap-2.5">
+                <div className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card/60 text-primary">
+                  <Feather className="h-4 w-4" />
+                </div>
+                <span className="font-serif text-base text-foreground">
+                  Field Notes
+                </span>
+              </div>
+              <p className="mt-3 max-w-[200px] text-sm leading-relaxed text-muted-foreground">
+                A considered daily log for the work you ship.
               </p>
             </div>
+            {/* link columns */}
+            {Object.entries(LINKS).map(([heading, links]) => (
+              <div key={heading}>
+                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70">
+                  {heading}
+                </p>
+                <ul className="mt-3 flex flex-col gap-2">
+                  {links.map((l) => (
+                    <li key={l.label}>
+                      <a
+                        href={l.href}
+                        className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        {l.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div
+          className={cn(
+            "flex flex-col items-center justify-between gap-6",
+            columns && "mt-12 border-t border-border/40 pt-8 sm:flex-row"
+          )}
+        >
+          <div className="flex items-center gap-2.5">
+            {!columns && (
+              <>
+                <div className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card/60 text-primary">
+                  <Feather className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="font-serif text-base text-foreground">Field Notes</p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                    A daily work dispatch
+                  </p>
+                </div>
+              </>
+            )}
+            {columns && (
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/50">
+                © {new Date().getFullYear()} Field Notes
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -156,11 +234,13 @@ export function LandingFooter({ onGetStarted }: { onGetStarted: () => void }) {
             Start your dispatch
           </button>
         </div>
-        <div className="mt-8 flex items-center justify-center">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/50">
-            © {new Date().getFullYear()} Field Notes
-          </p>
-        </div>
+        {!columns && (
+          <div className="mt-8 flex items-center justify-center">
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/50">
+              © {new Date().getFullYear()} Field Notes
+            </p>
+          </div>
+        )}
       </div>
     </footer>
   );
