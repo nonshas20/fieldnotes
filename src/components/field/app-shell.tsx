@@ -218,7 +218,7 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
             Field Notes · a daily work dispatch
           </p>
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70">
-            Signed in as {user.email} · Built for Supabase + Cloudflare
+            Signed in as {user.email}
           </p>
         </div>
       </footer>

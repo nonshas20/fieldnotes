@@ -126,10 +126,7 @@ export function LoginCard({ initialMode = "signin" }: { initialMode?: Mode }) {
 
         {/* footer */}
         <div className="border-t border-border/60 px-6 py-4 sm:px-10">
-          <div className="flex flex-col items-center justify-between gap-1.5 text-center sm:flex-row sm:text-left">
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70">
-              Built for Supabase + Cloudflare
-            </p>
+          <div className="flex items-center justify-center text-center">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/50">
               © {new Date().getFullYear()} Field Notes
             </p>
