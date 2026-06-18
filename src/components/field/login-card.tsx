@@ -7,6 +7,7 @@ import {
   Loader2,
   Feather,
   ArrowRight,
+  ArrowLeft,
   Sparkles,
   FolderKanban,
   User as UserIcon,
@@ -54,7 +55,13 @@ const FEATURES = [
 
 type Mode = "signin" | "signup";
 
-export function LoginCard({ initialMode = "signin" }: { initialMode?: Mode }) {
+export function LoginCard({
+  initialMode = "signin",
+  onBack,
+}: {
+  initialMode?: Mode;
+  onBack?: () => void;
+}) {
   const [mode, setMode] = React.useState<Mode>(initialMode);
 
   const taglines = mode === "signup" ? SIGNUP_TAGLINES : SIGNIN_TAGLINES;
@@ -91,7 +98,19 @@ export function LoginCard({ initialMode = "signin" }: { initialMode?: Mode }) {
             </span>
           </div>
           <div className="hidden lg:block" />
-          <ThemeToggle />
+          <div className="flex items-center gap-1.5">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/60 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Back</span>
+              </button>
+            )}
+            <ThemeToggle />
+          </div>
         </div>
 
         {/* mobile hero band */}

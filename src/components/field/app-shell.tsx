@@ -17,6 +17,7 @@ import {
   CommandIcons,
 } from "@/components/field/command-palette";
 import { LoginCard } from "@/components/field/login-card";
+import { LandingPage } from "@/components/field/landing-page";
 import { computeStats } from "@/lib/stats";
 import type { SessionUser } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
@@ -254,20 +255,32 @@ function EntriesSkeleton() {
   );
 }
 
-// AppShell wraps both the login screen and the authenticated app in a single
-// QueryProvider so hooks called inside FieldNotesApp / LoginCard have a client.
+// AppShell wraps both the landing/login screen and the authenticated app in a
+// single QueryProvider so hooks called inside FieldNotesApp / LoginCard have a client.
 export function AppShell({
   initialSession,
 }: {
   initialSession: SessionUser | null;
 }) {
-  return (
-    <QueryProvider>
-      {initialSession ? (
+  // When signed out, show the landing page by default; "Get started" reveals
+  // the auth card (sign-in / sign-up).
+  const [authView, setAuthView] = React.useState(false);
+
+  if (initialSession) {
+    return (
+      <QueryProvider>
         <FieldNotesApp user={initialSession} />
-      ) : (
-        <LoginCard />
-      )}
-    </QueryProvider>
-  );
+      </QueryProvider>
+    );
+  }
+
+  if (authView) {
+    return (
+      <QueryProvider>
+        <LoginCard onBack={() => setAuthView(false)} />
+      </QueryProvider>
+    );
+  }
+
+  return <LandingPage onGetStarted={() => setAuthView(true)} />;
 }
