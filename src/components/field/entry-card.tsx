@@ -146,12 +146,13 @@ export function EntryCard({ entry }: EntryCardProps) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 pl-5 shadow-sm transition-colors hover:border-foreground/20"
+      whileHover={{ y: -1 }}
+      className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 pl-5 shadow-sm transition-all duration-200 hover:border-foreground/20 hover:shadow-md"
     >
       {/* category color rail */}
       <span
         aria-hidden
-        className="absolute left-0 top-0 h-full w-1 transition-all group-hover:w-1.5"
+        className="absolute left-0 top-0 h-full w-1 transition-all duration-200 group-hover:w-1.5"
         style={{ backgroundColor: `var(--color-${meta.colorVar})` }}
       />
 

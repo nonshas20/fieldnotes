@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { CountUp } from "./count-up";
 import { CATEGORY_MAP } from "@/lib/types";
 import type { Stats } from "@/lib/stats";
+import { cn } from "@/lib/utils";
 
 export function StatsRail({ stats }: { stats: Stats }) {
   const maxActivity = Math.max(1, ...stats.activity.map((a) => a.count));
@@ -14,42 +15,52 @@ export function StatsRail({ stats }: { stats: Stats }) {
     <aside className="flex flex-col gap-4">
       {/* headline numbers */}
       <div className="grid grid-cols-3 gap-2">
-        <StatBlock label="Streak" value={stats.streak} suffix="d" />
+        <StatBlock label="Streak" value={stats.streak} suffix="d" accent />
         <StatBlock label="This wk" value={stats.weekCount} />
         <StatBlock
           label="Focus"
           value={stats.avgFocus ?? 0}
           suffix={stats.avgFocus ? "" : "—"}
-          decimals={stats.avgFocus ? 1 : 0}
         />
       </div>
 
       {/* 7-day activity */}
       <Panel title="Last 7 days">
-        <div className="flex items-end justify-between gap-1.5 pt-1" style={{ height: 84 }}>
+        <div
+          className="flex items-end justify-between gap-1.5 pt-1"
+          style={{ height: 90 }}
+        >
           {stats.activity.map((a, i) => {
             const isToday = i === stats.activity.length - 1;
             const h = (a.count / maxActivity) * 100;
             return (
               <div
                 key={a.date}
-                className="flex flex-1 flex-col items-center gap-1.5"
+                className="group/bar flex flex-1 flex-col items-center gap-1.5"
               >
                 <div className="relative flex w-full flex-1 items-end justify-center">
+                  {/* tooltip */}
+                  {a.count > 0 && (
+                    <div className="pointer-events-none absolute -top-7 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-popover px-1.5 py-0.5 font-mono text-[9px] text-popover-foreground opacity-0 shadow-sm transition-opacity group-hover/bar:opacity-100">
+                      {a.count} {a.count === 1 ? "entry" : "entries"}
+                    </div>
+                  )}
                   <motion.div
                     initial={{ height: 0 }}
-                    animate={{ height: `${Math.max(h, a.count > 0 ? 8 : 2)}%` }}
+                    animate={{ height: `${Math.max(h, a.count > 0 ? 8 : 3)}%` }}
                     transition={{
                       duration: 0.5,
                       delay: i * 0.05,
                       ease: [0.22, 1, 0.36, 1],
                     }}
-                    className="w-full max-w-[18px] rounded-sm"
+                    className={cn(
+                      "w-full max-w-[18px] rounded-sm transition-colors",
+                      a.count > 0
+                        ? "bg-primary group-hover/bar:brightness-110"
+                        : "bg-border"
+                    )}
                     style={{
-                      backgroundColor: a.count > 0
-                        ? "var(--color-primary)"
-                        : "var(--color-border)",
-                      opacity: isToday ? 1 : 0.85,
+                      opacity: isToday ? 1 : 0.8,
                     }}
                   />
                 </div>
@@ -59,6 +70,7 @@ export function StatsRail({ stats }: { stats: Stats }) {
                     color: isToday
                       ? "var(--color-foreground)"
                       : "var(--color-muted-foreground)",
+                    fontWeight: isToday ? 600 : 400,
                   }}
                 >
                   {a.label}
@@ -81,7 +93,10 @@ export function StatsRail({ stats }: { stats: Stats }) {
               const meta = CATEGORY_MAP[c.category];
               const pct = (c.count / maxCat) * 100;
               return (
-                <div key={c.category} className="flex items-center gap-2.5">
+                <div
+                  key={c.category}
+                  className="group/cat flex items-center gap-2.5"
+                >
                   <span
                     className="inline-flex w-20 shrink-0 items-center gap-1 font-mono text-[10px] uppercase tracking-wide"
                     style={{ color: `var(--color-${meta?.colorVar})` }}
@@ -98,7 +113,7 @@ export function StatsRail({ stats }: { stats: Stats }) {
                         delay: 0.1 + i * 0.05,
                         ease: [0.22, 1, 0.36, 1],
                       }}
-                      className="h-full rounded-full"
+                      className="h-full rounded-full transition-[filter] group-hover/cat:brightness-110"
                       style={{
                         backgroundColor: `var(--color-${meta?.colorVar})`,
                       }}
@@ -131,25 +146,38 @@ function StatBlock({
   label,
   value,
   suffix,
-  decimals = 0,
+  accent,
 }: {
   label: string;
   value: number;
   suffix?: string;
-  decimals?: number;
+  accent?: boolean;
 }) {
   return (
-    <div className="flex flex-col rounded-xl border border-border bg-card/50 px-3 py-3">
-      <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
+    <div
+      className={cn(
+        "group relative flex flex-col overflow-hidden rounded-xl border px-3 py-3 transition-all duration-200 hover:shadow-sm",
+        accent
+          ? "border-primary/20 bg-primary/5"
+          : "border-border bg-card/50 hover:border-foreground/20"
+      )}
+    >
+      {/* hover glow */}
+      {accent && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-8 -top-8 h-20 w-20 rounded-full opacity-[0.08] blur-xl transition-opacity group-hover:opacity-[0.15]"
+          style={{ backgroundColor: "var(--color-primary)" }}
+        />
+      )}
+      <span className="relative font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
         {label}
       </span>
-      <span className="mt-1 font-serif text-2xl leading-none tabular-nums text-foreground">
-        {decimals > 0 ? (
-          <CountUp value={value} />
-        ) : (
-          <CountUp value={value} />
+      <span className="relative mt-1 font-serif text-2xl leading-none tabular-nums text-foreground">
+        <CountUp value={value} />
+        {suffix && (
+          <span className="text-base text-muted-foreground">{suffix}</span>
         )}
-        {suffix && <span className="text-base text-muted-foreground">{suffix}</span>}
       </span>
     </div>
   );
@@ -163,7 +191,7 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card/50 p-4">
+    <div className="rounded-xl border border-border bg-card/50 p-4 transition-colors hover:border-foreground/15">
       <h3 className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
         {title}
       </h3>

@@ -8,9 +8,10 @@ import { prettyDateLabel, type Entry } from "@/lib/types";
 
 interface EntryListProps {
   entries: Entry[];
+  onNewEntry?: () => void;
 }
 
-export function EntryList({ entries }: EntryListProps) {
+export function EntryList({ entries, onNewEntry }: EntryListProps) {
   // group by date (entries arrive sorted desc by date then createdAt desc)
   const groups = React.useMemo(() => {
     const map = new Map<string, Entry[]>();
@@ -27,20 +28,26 @@ export function EntryList({ entries }: EntryListProps) {
   }, [entries]);
 
   if (entries.length === 0) {
-    return <EmptyState />;
+    return <EmptyState onAction={onNewEntry} />;
   }
 
   return (
     <div className="flex flex-col gap-8">
       <AnimatePresence initial={false}>
-        {groups.map((group) => (
+        {groups.map((group, gi) => (
           <motion.section
             key={group.date}
             layout
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-40px" }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            transition={{
+              duration: 0.45,
+              delay: gi * 0.05,
+              ease: [0.22, 1, 0.36, 1],
+            }}
             className="flex flex-col gap-3"
           >
             <div className="flex items-baseline gap-3">
@@ -55,8 +62,22 @@ export function EntryList({ entries }: EntryListProps) {
             </div>
             <div className="flex flex-col gap-2.5">
               <AnimatePresence initial={false}>
-                {group.entries.map((e) => (
-                  <EntryCard key={e.id} entry={e} />
+                {group.entries.map((e, i) => (
+                  <motion.div
+                    key={e.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                      transition: {
+                        duration: 0.3,
+                        delay: i * 0.04,
+                        ease: [0.22, 1, 0.36, 1],
+                      },
+                    }}
+                  >
+                    <EntryCard entry={e} />
+                  </motion.div>
                 ))}
               </AnimatePresence>
             </div>

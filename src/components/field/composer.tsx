@@ -11,13 +11,17 @@ import { useToast } from "@/hooks/use-toast";
 import { type Category } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function Composer({
-  defaultDate,
-  defaultProjectId,
-}: {
-  defaultDate?: string;
-  defaultProjectId?: string | null;
-}) {
+export interface ComposerHandle {
+  focus: () => void;
+}
+
+export const Composer = React.forwardRef<
+  ComposerHandle,
+  {
+    defaultDate?: string;
+    defaultProjectId?: string | null;
+  }
+>(function Composer({ defaultDate, defaultProjectId }, ref) {
   const [title, setTitle] = React.useState("");
   const [note, setNote] = React.useState("");
   const [showNote, setShowNote] = React.useState(false);
@@ -35,6 +39,17 @@ export function Composer({
   const create = useCreateEntry();
   const { data: projects = [] } = useProjects();
   const { toast } = useToast();
+
+  // Expose focus to parent (for ⌘N).
+  React.useImperativeHandle(ref, () => ({
+    focus: () => {
+      textareaRef.current?.focus();
+      textareaRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    },
+  }));
 
   // When the active project filter changes, follow it in the composer.
   React.useEffect(() => {
@@ -281,4 +296,4 @@ export function Composer({
       </div>
     </motion.section>
   );
-}
+});

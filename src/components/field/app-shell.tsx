@@ -4,12 +4,18 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { QueryProvider, useEntries, useProjects } from "@/components/providers";
 import { Masthead } from "@/components/field/masthead";
-import { Composer } from "@/components/field/composer";
+import { Composer, type ComposerHandle } from "@/components/field/composer";
 import { EntryList } from "@/components/field/entry-list";
 import { StatsRail } from "@/components/field/stats-rail";
 import { ProjectFilter } from "@/components/field/project-filter";
 import { ProjectsSheet } from "@/components/field/projects-sheet";
 import { ReportSheet } from "@/components/field/report-sheet";
+import { TodaySummary } from "@/components/field/today-summary";
+import {
+  CommandPalette,
+  useCommandPalette,
+  CommandIcons,
+} from "@/components/field/command-palette";
 import { LoginCard } from "@/components/field/login-card";
 import { computeStats } from "@/lib/stats";
 import type { SessionUser } from "@/lib/auth";
@@ -20,6 +26,9 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
   const { toast } = useToast();
   const { data: entries = [], isLoading } = useEntries(60);
   const { data: projects = [] } = useProjects();
+
+  const composerRef = React.useRef<ComposerHandle>(null);
+  const { open: cmdOpen, setOpen: setCmdOpen } = useCommandPalette();
 
   // project filter: null = all, "__untagged__" = untagged, otherwise projectId
   const [projectFilter, setProjectFilter] = React.useState<string | null>(null);
@@ -59,11 +68,87 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
     }
   };
 
+  const focusComposer = React.useCallback(() => {
+    composerRef.current?.focus();
+  }, []);
+
+  // ⌘N — focus composer (new entry)
+  React.useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === "n" &&
+        !e.shiftKey
+      ) {
+        // Don't hijack browser "new window" if the user is in an input already
+        // and presses it with alt. Plain ⌘N focuses the composer.
+        if (!(e.target instanceof HTMLElement && e.target.tagName === "INPUT" && e.altKey)) {
+          e.preventDefault();
+          focusComposer();
+        }
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [focusComposer]);
+
   // The composer's default project follows the active filter (when it's a
   // real project, not "all" or "untagged").
   const composerProjectId =
     projectFilter && projectFilter !== "__untagged__" ? projectFilter : null;
   const activeFilterProject = projects.find((p) => p.id === projectFilter);
+
+  // Command palette actions
+  const commandActions = React.useMemo(
+    () => [
+      {
+        id: "new-entry",
+        label: "New entry",
+        onSelect: focusComposer,
+        shortcut: "⌘N",
+        icon: CommandIcons.Plus,
+        group: "actions" as const,
+      },
+      {
+        id: "ai-report",
+        label: "Generate AI report",
+        onSelect: () => setReportOpen(true),
+        icon: CommandIcons.Sparkles,
+        group: "actions" as const,
+      },
+      {
+        id: "manage-projects",
+        label: "Manage projects",
+        onSelect: () => setProjectsOpen(true),
+        icon: CommandIcons.FolderKanban,
+        group: "actions" as const,
+      },
+      ...projects
+        .filter((p) => !p.archived)
+        .map((p) => ({
+          id: `filter-${p.id}`,
+          label: `Filter by ${p.name}`,
+          onSelect: () => setProjectFilter(p.id),
+          icon: CommandIcons.LayoutGrid,
+          group: "navigate" as const,
+        })),
+      {
+        id: "show-all",
+        label: "Show all projects",
+        onSelect: () => setProjectFilter(null),
+        icon: CommandIcons.LayoutGrid,
+        group: "navigate" as const,
+      },
+      {
+        id: "sign-out",
+        label: "Sign out",
+        onSelect: signOut,
+        icon: CommandIcons.LogOut,
+        group: "settings" as const,
+      },
+    ],
+    [focusComposer, projects, signOut]
+  );
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col">
@@ -74,6 +159,8 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
         onOpenProjects={() => setProjectsOpen(true)}
         onOpenReport={() => setReportOpen(true)}
         onSignOut={signOut}
+        onOpenCommand={() => setCmdOpen(true)}
+        onNewEntry={focusComposer}
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
@@ -104,12 +191,13 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
         )}
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="flex flex-col gap-8">
-            <Composer defaultProjectId={composerProjectId} />
+          <div className="flex flex-col gap-6">
+            <Composer ref={composerRef} defaultProjectId={composerProjectId} />
+            <TodaySummary entries={entries} />
             {isLoading ? (
               <EntriesSkeleton />
             ) : (
-              <EntryList entries={filteredEntries} />
+              <EntryList entries={filteredEntries} onNewEntry={focusComposer} />
             )}
           </div>
 
@@ -137,6 +225,11 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
 
       <ProjectsSheet open={projectsOpen} onOpenChange={setProjectsOpen} />
       <ReportSheet open={reportOpen} onOpenChange={setReportOpen} />
+      <CommandPalette
+        open={cmdOpen}
+        onOpenChange={setCmdOpen}
+        actions={commandActions}
+      />
     </div>
   );
 }

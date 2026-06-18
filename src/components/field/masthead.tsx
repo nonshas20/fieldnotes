@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion } from "framer-motion";
-import { FolderKanban, LogOut, Sparkles } from "lucide-react";
+import { FolderKanban, LogOut, Sparkles, Search, Plus } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +13,8 @@ interface MastheadProps {
   onOpenProjects?: () => void;
   onOpenReport?: () => void;
   onSignOut?: () => void;
+  onOpenCommand?: () => void;
+  onNewEntry?: () => void;
 }
 
 export function Masthead({
@@ -22,6 +24,8 @@ export function Masthead({
   onOpenProjects,
   onOpenReport,
   onSignOut,
+  onOpenCommand,
+  onNewEntry,
 }: MastheadProps) {
   const now = new Date();
   const weekday = now.toLocaleDateString("en-US", { weekday: "long" });
@@ -38,6 +42,26 @@ export function Masthead({
           Field Notes
         </span>
         <div className="flex items-center gap-1.5">
+          {/* command palette trigger */}
+          <button
+            type="button"
+            onClick={onOpenCommand}
+            className="hidden items-center gap-1.5 rounded-full border border-border bg-card/60 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:inline-flex"
+          >
+            <Search className="h-3.5 w-3.5" />
+            Search
+            <kbd className="ml-0.5 rounded bg-muted px-1 py-0.5 text-[9px] text-muted-foreground">
+              ⌘K
+            </kbd>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenCommand}
+            aria-label="Search"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card/60 text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:hidden"
+          >
+            <Search className="h-3.5 w-3.5" />
+          </button>
           <button
             type="button"
             onClick={onOpenProjects}
@@ -46,7 +70,7 @@ export function Masthead({
             )}
           >
             <FolderKanban className="h-3.5 w-3.5" />
-            Projects
+            <span className="hidden sm:inline">Projects</span>
           </button>
           <button
             type="button"
@@ -56,7 +80,7 @@ export function Masthead({
             )}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            AI Report
+            <span className="hidden sm:inline">AI Report</span>
           </button>
           <ThemeToggle />
           {onSignOut && (
@@ -88,9 +112,22 @@ export function Masthead({
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
             {weekday}
           </p>
-          <h1 className="font-serif text-4xl leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-            {monthDay}
-          </h1>
+          <div className="flex items-end gap-3">
+            <h1 className="font-serif text-4xl leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+              {monthDay}
+            </h1>
+            {onNewEntry && (
+              <button
+                type="button"
+                onClick={onNewEntry}
+                className="group mb-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-all hover:brightness-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                aria-label="New entry"
+                title="New entry (⌘N)"
+              >
+                <Plus className="h-4 w-4 transition-transform group-hover:rotate-90" />
+              </button>
+            )}
+          </div>
         </motion.div>
 
         <motion.div
