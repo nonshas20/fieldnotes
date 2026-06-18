@@ -16,6 +16,8 @@ export interface CategoryMeta {
   /** short glyph — a single character mark, not an emoji */
   glyph: string;
   description: string;
+  /** true if the color is light enough to need DARK text/icons on top */
+  light?: boolean;
 }
 
 export const CATEGORIES: CategoryMeta[] = [
@@ -39,6 +41,7 @@ export const CATEGORIES: CategoryMeta[] = [
     colorVar: "cat-planned",
     glyph: "△",
     description: "Planning, specs, roadmaps",
+    light: true,
   },
   {
     id: "reviewed",
@@ -60,6 +63,7 @@ export const CATEGORIES: CategoryMeta[] = [
     colorVar: "cat-fixed",
     glyph: "✕",
     description: "Bugs, incidents, cleanups",
+    light: true,
   },
   {
     id: "led",
@@ -74,6 +78,7 @@ export const CATEGORIES: CategoryMeta[] = [
     colorVar: "cat-other",
     glyph: "○",
     description: "Admin, misc, anything else",
+    light: true,
   },
 ];
 
@@ -143,12 +148,14 @@ export const PROJECT_COLORS: {
   id: ProjectColor;
   label: string;
   colorVar: string;
+  /** true if the color is light enough to need DARK text/icons on top */
+  light?: boolean;
 }[] = [
   { id: "pine", label: "Pine", colorVar: "proj-pine" },
   { id: "brick", label: "Brick", colorVar: "proj-brick" },
-  { id: "amber", label: "Amber", colorVar: "proj-amber" },
+  { id: "amber", label: "Amber", colorVar: "proj-amber", light: true },
   { id: "olive", label: "Olive", colorVar: "proj-olive" },
-  { id: "stone", label: "Stone", colorVar: "proj-stone" },
+  { id: "stone", label: "Stone", colorVar: "proj-stone", light: true },
   { id: "bronze", label: "Bronze", colorVar: "proj-bronze" },
 ];
 
@@ -156,7 +163,7 @@ export const PROJECT_COLOR_KEYS = PROJECT_COLORS.map((c) => c.id);
 
 export const PROJECT_COLOR_MAP: Record<
   string,
-  { id: ProjectColor; label: string; colorVar: string }
+  { id: ProjectColor; label: string; colorVar: string; light?: boolean }
 > = Object.fromEntries(PROJECT_COLORS.map((c) => [c.id, c]));
 
 export interface Project {

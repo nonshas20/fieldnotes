@@ -142,7 +142,12 @@ export function ProjectsSheet({
                 style={{ backgroundColor: `var(--color-${c.colorVar})` }}
               >
                 {color === c.id && (
-                  <Check className="mx-auto h-3.5 w-3.5 text-white" />
+                  <Check
+                    className={cn(
+                      "mx-auto h-3.5 w-3.5",
+                      c.light ? "text-foreground" : "text-white"
+                    )}
+                  />
                 )}
               </button>
             ))}

@@ -40,14 +40,17 @@ export function CategoryChip({
           ? "px-2 py-0.5 text-[10px]"
           : "px-2.5 py-1 text-[11px]",
         selected
-          ? "border-transparent text-primary-foreground shadow-sm"
+          ? "border-transparent shadow-sm"
           : "border-border bg-card/60 text-muted-foreground hover:border-foreground/30 hover:text-foreground",
         asButton && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
         className
       )}
       style={
         selected
-          ? { backgroundColor: `var(--color-${meta.colorVar})` }
+          ? {
+              backgroundColor: `var(--color-${meta.colorVar})`,
+              color: meta.light ? "var(--color-foreground)" : "var(--color-primary-foreground)",
+            }
           : { color: `var(--color-${meta.colorVar})` }
       }
     >
