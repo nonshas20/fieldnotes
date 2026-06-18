@@ -10,6 +10,17 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// A registered user. In the Supabase deployment this maps to auth.users;
+// here it backs the custom HMAC-cookie auth (see src/lib/auth.ts).
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
 // A work project an entry can be tagged against.
 // In the Supabase deployment add `userId` + RLS (see DEPLOY.md).
 model Project {

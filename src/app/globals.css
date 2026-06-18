@@ -236,4 +236,24 @@
   .scroll-area-fancy::-webkit-scrollbar-thumb:hover {
     background: var(--muted-foreground);
   }
+
+  /* Auth form input — shared between sign-in and sign-up */
+  .auth-input {
+    width: 100%;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background: color-mix(in oklch, var(--background) 60%, transparent);
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    color: var(--foreground);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .auth-input::placeholder {
+    color: color-mix(in oklch, var(--muted-foreground) 50%, transparent);
+  }
+  .auth-input:focus {
+    border-color: color-mix(in oklch, var(--primary) 60%, var(--border));
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in oklch, var(--ring) 25%, transparent);
+  }
 }

@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const user = validateCredentials(email, password);
+  const user = await validateCredentials(email, password);
   if (!user) {
     return NextResponse.json(
       { error: "Invalid email or password" },

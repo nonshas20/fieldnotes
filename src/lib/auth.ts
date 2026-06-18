@@ -1,12 +1,13 @@
 import { cookies } from "next/headers";
+import { db } from "@/lib/db";
 
 // ---------------------------------------------------------------------------
 // Lightweight, edge-safe session auth.
 //
-// Uses an HMAC-signed httpOnly cookie (Web Crypto). No NextAuth dependency,
-// works on Cloudflare Workers as-is. To migrate to Supabase Auth, replace
-// getSession() with a Supabase server client getUser() call and keep the
-// same SessionUser shape — the rest of the app is unchanged.
+// Uses an HMAC-signed httpOnly cookie (Web Crypto) + PBKDF2 password hashing.
+// No NextAuth dependency, works on Cloudflare Workers as-is. To migrate to
+// Supabase Auth, replace getSession() with a Supabase server client
+// getUser() call and keep the same SessionUser shape — the rest is unchanged.
 // ---------------------------------------------------------------------------
 
 const SECRET =
@@ -14,19 +15,15 @@ const SECRET =
 const COOKIE_NAME = "fn_session";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
-const DEMO_EMAIL = process.env.AUTH_EMAIL ?? "demo@fieldnotes.app";
-const DEMO_PASSWORD = process.env.AUTH_PASSWORD ?? "dispatch";
+// PBKDF2 settings — edge-safe via Web Crypto.
+const PBKDF2_ITERATIONS = 100_000;
+const SALT_BYTES = 16;
+const HASH_BYTES = 32;
 
 export interface SessionUser {
   email: string;
   name: string;
 }
-
-export const DEMO_USER = {
-  email: DEMO_EMAIL,
-  password: DEMO_PASSWORD,
-  name: "You",
-};
 
 // --- base64url helpers (work in Node + Workers) ---------------------------
 function toB64url(bytes: Uint8Array): string {
@@ -42,20 +39,19 @@ function fromB64url(s: string): Uint8Array {
   return bytes;
 }
 
-// --- HMAC sign/verify ------------------------------------------------------
+function encode(s: string): Uint8Array {
+  return new TextEncoder().encode(s);
+}
+
+// --- HMAC sign/verify (session tokens) ------------------------------------
 async function getKey(): Promise<CryptoKey> {
-  const enc = new TextEncoder();
   return crypto.subtle.importKey(
     "raw",
-    enc.encode(SECRET),
+    encode(SECRET),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"]
   );
-}
-
-function encode(s: string): Uint8Array {
-  return new TextEncoder().encode(s);
 }
 
 async function signToken(user: SessionUser): Promise<string> {
@@ -74,12 +70,7 @@ async function verifyToken(token: string): Promise<SessionUser | null> {
     const payloadBytes = fromB64url(payloadB64);
     const sig = fromB64url(sigB64);
     const key = await getKey();
-    const valid = await crypto.subtle.verify(
-      "HMAC",
-      key,
-      sig,
-      payloadBytes
-    );
+    const valid = await crypto.subtle.verify("HMAC", key, sig, payloadBytes);
     if (!valid) return null;
     const payload = new TextDecoder().decode(payloadBytes);
     return JSON.parse(payload) as SessionUser;
@@ -88,19 +79,121 @@ async function verifyToken(token: string): Promise<SessionUser | null> {
   }
 }
 
+// --- PBKDF2 password hashing (edge-safe) ----------------------------------
+
+async function pbkdf2Key(password: string, salt: Uint8Array): Promise<CryptoKey> {
+  return crypto.subtle.importKey(
+    "raw",
+    encode(password),
+    { name: "PBKDF2" },
+    false,
+    ["deriveBits"]
+  );
+}
+
+/** Hash a password. Returns "iterations.salt_b64.hash_b64". */
+export async function hashPassword(password: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
+  const key = await pbkdf2Key(password, salt);
+  const bits = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        salt,
+        iterations: PBKDF2_ITERATIONS,
+        hash: "SHA-256",
+      },
+      key,
+      HASH_BYTES * 8
+    )
+  );
+  return `${PBKDF2_ITERATIONS}.${toB64url(salt)}.${toB64url(bits)}`;
+}
+
+/** Verify a password against a stored "iterations.salt.hash" string. */
+export async function verifyPassword(
+  password: string,
+  stored: string
+): Promise<boolean> {
+  const parts = stored.split(".");
+  if (parts.length !== 3) return false;
+  const iterations = Number(parts[0]);
+  const salt = fromB64url(parts[1]);
+  const expected = fromB64url(parts[2]);
+  if (isNaN(iterations) || !salt || !expected) return false;
+  const key = await pbkdf2Key(password, salt);
+  const bits = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
+      key,
+      expected.length * 8
+    )
+  );
+  // constant-time-ish comparison
+  if (bits.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < bits.length; i++) diff |= bits[i] ^ expected[i];
+  return diff === 0;
+}
+
 // --- public API ------------------------------------------------------------
 
-export function validateCredentials(
+/**
+ * Validate credentials against the database (registered users).
+ * Returns the SessionUser on success, or null.
+ */
+export async function validateCredentials(
   email: string,
   password: string
-): SessionUser | null {
-  if (
-    email.trim().toLowerCase() === DEMO_EMAIL.toLowerCase() &&
-    password === DEMO_PASSWORD
-  ) {
-    return { email: DEMO_EMAIL, name: DEMO_USER.name };
+): Promise<SessionUser | null> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return null;
+
+  const user = await db.user.findUnique({
+    where: { email: normalized },
+  });
+  if (!user) return null;
+
+  const ok = await verifyPassword(password, user.passwordHash);
+  if (!ok) return null;
+
+  return { email: user.email, name: user.name };
+}
+
+/**
+ * Register a new user. Throws an Error with a user-facing message on failure
+ * (e.g. email already taken). Returns the SessionUser on success.
+ */
+export async function createUser(input: {
+  name: string;
+  email: string;
+  password: string;
+}): Promise<SessionUser> {
+  const name = input.name.trim();
+  const email = input.email.trim().toLowerCase();
+
+  if (!name) throw new Error("Name is required.");
+  if (name.length > 80) throw new Error("Name must be 80 characters or fewer.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    throw new Error("Please enter a valid email address.");
+  if (input.password.length < 6)
+    throw new Error("Password must be at least 6 characters.");
+  if (input.password.length > 200)
+    throw new Error("Password is too long.");
+
+  const existing = await db.user.findUnique({
+    where: { email },
+    select: { id: true },
+  });
+  if (existing) {
+    throw new Error("An account with that email already exists.");
   }
-  return null;
+
+  const passwordHash = await hashPassword(input.password);
+  const user = await db.user.create({
+    data: { name, email, passwordHash },
+  });
+  return { email: user.email, name: user.name };
 }
 
 export async function createSessionCookie(user: SessionUser): Promise<{
