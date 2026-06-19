@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion } from "framer-motion";
-import { Trash2, Pencil, Check, X } from "lucide-react";
+import { Trash2, Pencil, Check, X, CheckCircle } from "lucide-react";
 import { CATEGORY_MAP, type Entry, type Category } from "@/lib/types";
 import { CategoryPicker } from "./category-chip";
 import { FocusPips } from "./focus-pips";
@@ -18,9 +18,19 @@ import { cn } from "@/lib/utils";
 
 interface EntryCardProps {
   entry: Entry;
+  selecting?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (id: string) => void;
+  onStartSelecting?: (id: string) => void;
 }
 
-export function EntryCard({ entry }: EntryCardProps) {
+export function EntryCard({
+  entry,
+  selecting = false,
+  selected = false,
+  onToggleSelect,
+  onStartSelecting,
+}: EntryCardProps) {
   const [editing, setEditing] = React.useState(false);
   const [title, setTitle] = React.useState(entry.title);
   const [note, setNote] = React.useState(entry.note ?? "");
@@ -85,6 +95,25 @@ export function EntryCard({ entry }: EntryCardProps) {
     }
   };
 
+  // Long-press detection for mobile: hold 500ms to enter selection mode.
+  const longPressTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressFired = React.useRef(false);
+
+  const startLongPress = () => {
+    if (selecting || editing) return;
+    longPressFired.current = false;
+    longPressTimer.current = setTimeout(() => {
+      longPressFired.current = true;
+      onStartSelecting?.(entry.id);
+    }, 500);
+  };
+  const cancelLongPress = () => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
   if (editing) {
     return (
       <motion.div
@@ -146,8 +175,26 @@ export function EntryCard({ entry }: EntryCardProps) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      whileHover={{ y: -1 }}
-      className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 pl-5 shadow-sm transition-all duration-200 hover:border-foreground/20 hover:shadow-md"
+      whileHover={selecting ? undefined : { y: -1 }}
+      onClick={
+        selecting
+          ? () => onToggleSelect?.(entry.id)
+          : undefined
+      }
+      onPointerDown={startLongPress}
+      onPointerUp={cancelLongPress}
+      onPointerLeave={cancelLongPress}
+      onPointerCancel={cancelLongPress}
+      onMouseDown={startLongPress}
+      onMouseUp={cancelLongPress}
+      onMouseLeave={cancelLongPress}
+      className={cn(
+        "group relative overflow-hidden rounded-xl border bg-card p-4 pl-5 shadow-sm transition-all duration-200 touch-pan-y",
+        selecting
+          ? "cursor-pointer"
+          : "hover:border-foreground/20 hover:shadow-md",
+        selected && "border-primary ring-1 ring-primary/30 bg-primary/5"
+      )}
     >
       {/* category color rail */}
       <span
@@ -155,6 +202,19 @@ export function EntryCard({ entry }: EntryCardProps) {
         className="absolute left-0 top-0 h-full w-1 transition-all duration-200 group-hover:w-1.5"
         style={{ backgroundColor: `var(--color-${meta.colorVar})` }}
       />
+
+      {/* selection checkbox (desktop) — appears when selecting */}
+      {selecting && (
+        <div className="absolute right-3 top-3 z-10">
+          <CheckCircle
+            className={cn(
+              "h-5 w-5 transition-colors",
+              selected ? "text-primary" : "text-muted-foreground/30"
+            )}
+            fill={selected ? "currentColor" : "none"}
+          />
+        </div>
+      )}
 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">

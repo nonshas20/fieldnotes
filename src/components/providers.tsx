@@ -127,6 +127,30 @@ export function useDeleteEntry() {
   });
 }
 
+export function useBulkDelete() {
+  const qc = useQueryClient();
+  return useMutation({
+    async mutationFn(ids: string[]) {
+      const res = await fetch("/api/entries/bulk-delete", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        throw new Error(
+          (e as { error?: string }).error ?? "Failed to delete entries"
+        );
+      }
+      const data = (await res.json()) as { deleted: number };
+      return data.deleted;
+    },
+    onSuccess() {
+      qc.invalidateQueries({ queryKey: ENTRIES_KEY });
+    },
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Projects data layer
 // ---------------------------------------------------------------------------

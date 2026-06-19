@@ -9,9 +9,20 @@ import { prettyDateLabel, type Entry } from "@/lib/types";
 interface EntryListProps {
   entries: Entry[];
   onNewEntry?: () => void;
+  selecting?: boolean;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (id: string) => void;
+  onStartSelecting?: (id: string) => void;
 }
 
-export function EntryList({ entries, onNewEntry }: EntryListProps) {
+export function EntryList({
+  entries,
+  onNewEntry,
+  selecting = false,
+  selectedIds,
+  onToggleSelect,
+  onStartSelecting,
+}: EntryListProps) {
   // group by date (entries arrive sorted desc by date then createdAt desc)
   const groups = React.useMemo(() => {
     const map = new Map<string, Entry[]>();
@@ -76,7 +87,13 @@ export function EntryList({ entries, onNewEntry }: EntryListProps) {
                       },
                     }}
                   >
-                    <EntryCard entry={e} />
+                    <EntryCard
+                      entry={e}
+                      selecting={selecting}
+                      selected={selectedIds?.has(e.id) ?? false}
+                      onToggleSelect={onToggleSelect}
+                      onStartSelecting={onStartSelecting}
+                    />
                   </motion.div>
                 ))}
               </AnimatePresence>

@@ -2,7 +2,12 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { QueryProvider, useEntries, useProjects } from "@/components/providers";
+import {
+  QueryProvider,
+  useBulkDelete,
+  useEntries,
+  useProjects,
+} from "@/components/providers";
 import { Masthead } from "@/components/field/masthead";
 import { Composer, type ComposerHandle } from "@/components/field/composer";
 import { EntryList } from "@/components/field/entry-list";
@@ -18,6 +23,7 @@ import {
 } from "@/components/field/command-palette";
 import { LoginCard } from "@/components/field/login-card";
 import { LandingPage } from "@/components/field/landing-page";
+import { SelectionToolbar } from "@/components/field/selection-toolbar";
 import { computeStats } from "@/lib/stats";
 import type { SessionUser } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
@@ -35,6 +41,30 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
   const [projectFilter, setProjectFilter] = React.useState<string | null>(null);
   const [projectsOpen, setProjectsOpen] = React.useState(false);
   const [reportOpen, setReportOpen] = React.useState(false);
+
+  // Multi-select state
+  const [selecting, setSelecting] = React.useState(false);
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
+  const bulkDelete = useBulkDelete();
+
+  const toggleSelect = React.useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const startSelecting = React.useCallback((id: string) => {
+    setSelectedIds(new Set([id]));
+    setSelecting(true);
+  }, []);
+
+  const cancelSelection = React.useCallback(() => {
+    setSelecting(false);
+    setSelectedIds(new Set());
+  }, []);
 
   // If the selected project gets deleted/archived-out, fall back to "all".
   React.useEffect(() => {
@@ -54,6 +84,29 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
     }
     return entries.filter((e) => e.projectId === projectFilter);
   }, [entries, projectFilter]);
+
+  // Multi-select handlers (need filteredEntries in scope)
+  const selectAll = React.useCallback(() => {
+    setSelectedIds(new Set(filteredEntries.map((e) => e.id)));
+  }, [filteredEntries]);
+
+  const handleBulkDelete = React.useCallback(async () => {
+    if (selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds);
+    try {
+      const deleted = await bulkDelete.mutateAsync(ids);
+      toast({
+        title: `${deleted} ${deleted === 1 ? "entry" : "entries"} deleted`,
+      });
+      cancelSelection();
+    } catch (e) {
+      toast({
+        title: "Couldn't delete",
+        description: e instanceof Error ? e.message : undefined,
+        variant: "destructive",
+      });
+    }
+  }, [selectedIds, bulkDelete, toast, cancelSelection]);
 
   const stats = React.useMemo(
     () => computeStats(filteredEntries),
@@ -198,7 +251,14 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
             {isLoading ? (
               <EntriesSkeleton />
             ) : (
-              <EntryList entries={filteredEntries} onNewEntry={focusComposer} />
+              <EntryList
+                entries={filteredEntries}
+                onNewEntry={focusComposer}
+                selecting={selecting}
+                selectedIds={selectedIds}
+                onToggleSelect={toggleSelect}
+                onStartSelecting={startSelecting}
+              />
             )}
           </div>
 
@@ -231,6 +291,17 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
         onOpenChange={setCmdOpen}
         actions={commandActions}
       />
+
+      {/* Selection toolbar (appears when in multi-select mode) */}
+      {selecting && (
+        <SelectionToolbar
+          count={selectedIds.size}
+          onSelectAll={selectAll}
+          onDelete={handleBulkDelete}
+          onCancel={cancelSelection}
+          deleting={bulkDelete.isPending}
+        />
+      )}
     </div>
   );
 }

@@ -44,6 +44,8 @@ model Entry {
   focus     Int      @default(3) // 1..5 energy/focus marker
   projectId String?
   project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  // JSON array of URLs: ["https://github.com/...", "https://jira.../PROJ-123"]
+  links     String   @default("[]")
   // The work-day this entry belongs to (YYYY-MM-DD), stored as text for SQLite
   // so we can group by calendar day regardless of exact creation time.
   date      String
@@ -53,4 +55,30 @@ model Entry {
   @@index([date])
   @@index([category])
   @@index([projectId])
+}
+
+// GitHub webhook configuration. Single-row table (id = "default").
+// Stores the webhook secret for signature verification and repo→project
+// mappings (JSON) so pushes to a repo auto-tag to the right project.
+model GithubConfig {
+  id            String   @id @default("default")
+  webhookSecret String   @default("")
+  // JSON array of { "repo": "owner/repo", "projectId": "cuid", "autoTag": true }
+  repoMappings  String   @default("[]")
+  enabled       Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// Entries created automatically by the GitHub webhook, so we can dedupe
+// (don't log the same commit SHA twice). The sourceId stores the commit SHA
+// or push delivery ID.
+model EntrySource {
+  id         String   @id @default(cuid())
+  entryId    String   @unique
+  source     String   @default("manual") // "github" | "manual"
+  externalId String? // commit SHA or push delivery ID (for dedup)
+  createdAt  DateTime @default(now())
+
+  @@index([source, externalId])
 }
