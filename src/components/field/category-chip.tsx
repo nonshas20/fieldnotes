@@ -48,16 +48,16 @@ export function CategoryChip({
       style={
         selected
           ? {
-              backgroundColor: `var(--color-${meta.colorVar})`,
+              backgroundColor: `var(--${meta.colorVar})`,
               color: meta.light ? "var(--color-foreground)" : "var(--color-primary-foreground)",
             }
-          : { color: `var(--color-${meta.colorVar})` }
+          : { color: `var(--${meta.colorVar})` }
       }
     >
       <span
         aria-hidden
         className="text-[0.9em] leading-none"
-        style={{ color: selected ? "currentColor" : `var(--color-${meta.colorVar})` }}
+        style={{ color: selected ? "currentColor" : `var(--${meta.colorVar})` }}
       >
         {meta.glyph}
       </span>

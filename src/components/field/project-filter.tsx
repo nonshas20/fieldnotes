@@ -99,7 +99,7 @@ function FilterRow({
   muted?: boolean;
 }) {
   const color = project
-    ? `var(--color-${PROJECT_COLOR_MAP[project.color]?.colorVar ?? "proj-stone"})`
+    ? `var(--${PROJECT_COLOR_MAP[project.color]?.colorVar ?? "proj-stone"})`
     : undefined;
   return (
     <button

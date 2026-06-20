@@ -112,6 +112,25 @@ export function toDateKey(d: Date = new Date()): string {
   return `${y}-${m}-${day}`;
 }
 
+/**
+ * Parse an entry's `links` field (a JSON-encoded string array of URLs) into a
+ * clean `string[]`. Tolerates the default "[]", malformed JSON, and non-array
+ * payloads by returning `[]`.
+ */
+export function parseLinks(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((u): u is string => typeof u === "string" && u.length > 0)
+      .map((u) => u.trim())
+      .filter((u) => u.length > 0);
+  } catch {
+    return [];
+  }
+}
+
 export function prettyDateLabel(dateKey: string): string {
   // dateKey is YYYY-MM-DD; parse as local date to avoid TZ shift
   const [y, m, d] = dateKey.split("-").map(Number);

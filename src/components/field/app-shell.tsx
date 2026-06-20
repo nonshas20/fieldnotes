@@ -258,7 +258,7 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
                 aria-hidden
                 className="h-2 w-2 rounded-full"
                 style={{
-                  backgroundColor: `var(--color-proj-${activeFilterProject.color})`,
+                  backgroundColor: `var(--proj-${activeFilterProject.color})`,
                 }}
               />
               {activeFilterProject.name}

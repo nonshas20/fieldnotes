@@ -13,7 +13,7 @@ interface ProjectBadgeProps {
 /** Small inline chip showing a project's color dot + name. */
 export function ProjectBadge({ project, className, size = "sm" }: ProjectBadgeProps) {
   const meta = PROJECT_COLOR_MAP[project.color];
-  const color = `var(--color-${meta?.colorVar ?? "proj-stone"})`;
+  const color = `var(--${meta?.colorVar ?? "proj-stone"})`;
   return (
     <span
       className={cn(
@@ -39,7 +39,7 @@ export function ProjectDot({ project }: { project: Project }) {
     <span
       aria-hidden
       className="h-2.5 w-2.5 rounded-full"
-      style={{ backgroundColor: `var(--color-${meta?.colorVar ?? "proj-stone"})` }}
+      style={{ backgroundColor: `var(--${meta?.colorVar ?? "proj-stone"})` }}
     />
   );
 }

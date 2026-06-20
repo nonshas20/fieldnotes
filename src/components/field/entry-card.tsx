@@ -123,7 +123,7 @@ export function EntryCard({
         <span
           aria-hidden
           className="absolute left-0 top-0 h-full w-1"
-          style={{ backgroundColor: `var(--color-${meta.colorVar})` }}
+          style={{ backgroundColor: `var(--${meta.colorVar})` }}
         />
         <input
           value={title}
@@ -200,7 +200,7 @@ export function EntryCard({
       <span
         aria-hidden
         className="absolute left-0 top-0 h-full w-1 transition-all duration-200 group-hover:w-1.5"
-        style={{ backgroundColor: `var(--color-${meta.colorVar})` }}
+        style={{ backgroundColor: `var(--${meta.colorVar})` }}
       />
 
       {/* selection checkbox (desktop) — appears when selecting */}
@@ -221,7 +221,7 @@ export function EntryCard({
           <div className="mb-1 flex flex-wrap items-center gap-2">
             <span
               className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider"
-              style={{ color: `var(--color-${meta.colorVar})` }}
+              style={{ color: `var(--${meta.colorVar})` }}
             >
               <span aria-hidden>{meta.glyph}</span>
               {meta.label}

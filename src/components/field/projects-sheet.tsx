@@ -139,7 +139,7 @@ export function ProjectsSheet({
                   color === c.id &&
                     "ring-2 ring-offset-2 ring-offset-card ring-foreground/40"
                 )}
-                style={{ backgroundColor: `var(--color-${c.colorVar})` }}
+                style={{ backgroundColor: `var(--${c.colorVar})` }}
               >
                 {color === c.id && (
                   <Check
@@ -263,7 +263,7 @@ function ProjectRow({
           aria-label="Change color"
           onClick={() => setOpenColors((o) => !o)}
           className="h-5 w-5 rounded-full ring-2 ring-border transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-ring/50"
-          style={{ backgroundColor: `var(--color-proj-${project.color})` }}
+          style={{ backgroundColor: `var(--proj-${project.color})` }}
         />
         {openColors && (
           <div className="absolute left-0 top-7 z-10 flex gap-1 rounded-lg border border-border bg-popover p-1.5 shadow-md">
@@ -281,7 +281,7 @@ function ProjectRow({
                   project.color === c.id &&
                     "ring-2 ring-foreground/50 ring-offset-1 ring-offset-popover"
                 )}
-                style={{ backgroundColor: `var(--color-${c.colorVar})` }}
+                style={{ backgroundColor: `var(--${c.colorVar})` }}
               />
             ))}
           </div>

@@ -51,7 +51,7 @@ export function ProjectSelect({
               aria-hidden
               className="h-2 w-2 rounded-full"
               style={{
-                backgroundColor: `var(--color-${PROJECT_COLOR_MAP[current.color]?.colorVar ?? "proj-stone"})`,
+                backgroundColor: `var(--${PROJECT_COLOR_MAP[current.color]?.colorVar ?? "proj-stone"})`,
               }}
             />
             <span className="truncate">{current.name}</span>
@@ -75,7 +75,7 @@ export function ProjectSelect({
                   aria-hidden
                   className="h-2 w-2 rounded-full"
                   style={{
-                    backgroundColor: `var(--color-${meta?.colorVar ?? "proj-stone"})`,
+                    backgroundColor: `var(--${meta?.colorVar ?? "proj-stone"})`,
                   }}
                 />
                 <span className="truncate">{p.name}</span>

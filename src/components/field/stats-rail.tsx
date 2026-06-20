@@ -99,7 +99,7 @@ export function StatsRail({ stats }: { stats: Stats }) {
                 >
                   <span
                     className="inline-flex w-20 shrink-0 items-center gap-1 font-mono text-[10px] uppercase tracking-wide"
-                    style={{ color: `var(--color-${meta?.colorVar})` }}
+                    style={{ color: `var(--${meta?.colorVar})` }}
                   >
                     <span aria-hidden>{meta?.glyph}</span>
                     {meta?.label}
@@ -115,7 +115,7 @@ export function StatsRail({ stats }: { stats: Stats }) {
                       }}
                       className="h-full rounded-full transition-[filter] group-hover/cat:brightness-110"
                       style={{
-                        backgroundColor: `var(--color-${meta?.colorVar})`,
+                        backgroundColor: `var(--${meta?.colorVar})`,
                       }}
                     />
                   </div>
