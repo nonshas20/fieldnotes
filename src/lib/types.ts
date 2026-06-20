@@ -131,6 +131,27 @@ export function parseLinks(raw: string | null | undefined): string[] {
   }
 }
 
+/**
+ * Derive a short, human-readable label from a URL — used by link chips and the
+ * markdown export. Falls back to the raw URL when parsing fails.
+ *
+ * Strategy: return the last non-empty path segment (e.g. an issue/PR number,
+ * a slug). If the URL has no path, fall back to the hostname. Bare URLs like
+ * `https://example.com` collapse to `example.com`.
+ */
+export function linkLabel(url: string): string {
+  const trimmed = url.trim();
+  if (!trimmed) return trimmed;
+  try {
+    const u = new URL(trimmed);
+    const parts = u.pathname.split("/").filter(Boolean);
+    if (parts.length > 0) return decodeURIComponent(parts[parts.length - 1]);
+    return u.hostname;
+  } catch {
+    return trimmed;
+  }
+}
+
 export function prettyDateLabel(dateKey: string): string {
   // dateKey is YYYY-MM-DD; parse as local date to avoid TZ shift
   const [y, m, d] = dateKey.split("-").map(Number);

@@ -1,0 +1,969 @@
+     1→"use client";
+     2→
+     3→import * as React from "react";
+     4→import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
+     5→import {
+     6→  Feather,
+     7→  Sparkles,
+     8→  FolderKanban,
+     9→  Wand2,
+    10→  ArrowRight,
+    11→  TrendingUp,
+    12→  Clock,
+    13→  Layers,
+    14→  Check,
+    15→  X,
+    16→  ChevronDown,
+    17→  Quote,
+    18→} from "lucide-react";
+    19→import { LandingNav, LandingFooter } from "./landing-nav";
+    20→import { ScrollProgress, SectionLabel } from "./landing-primitives";
+    21→import { cn } from "@/lib/utils";
+    22→
+    23→const EASE = [0.22, 1, 0.36, 1] as const;
+    24→
+    25→// --- content data ----------------------------------------------------------
+    26→
+    27→const FEATURES = [
+    28→  {
+    29→    icon: Feather,
+    30→    title: "Tactile logging",
+    31→    body: "A composer that feels like a real notebook — auto-grow text, focus pips, category chips. ⌘+⏎ to log.",
+    32→    screenshot: "/landing/app-dashboard.png",
+    33→    badge: "The composer",
+    34→  },
+    35→  {
+    36→    icon: FolderKanban,
+    37→    title: "Project tracking",
+    38→    body: "Tag every entry by project. Filter the dispatch by what you worked on. Six earthy color tags to stay organized.",
+    39→    screenshot: "/landing/app-projects.png",
+    40→    badge: "Projects",
+    41→  },
+    42→  {
+    43→    icon: Sparkles,
+    44→    title: "AI dispatch",
+    45→    body: "Generate an editorial summary of any date range — headline, themes, highlights, project notes, and an outlook.",
+    46→    screenshot: "/landing/app-report.png",
+    47→    badge: "AI Report",
+    48→  },
+    49→];
+    50→
+    51→const COMPARISON = [
+    52→  {
+    53→    feature: "Built for work logging",
+    54→    fieldNotes: true,
+    55→    notes: "partial",
+    56→    spreadsheet: false,
+    57→    sticky: false,
+    58→  },
+    59→  {
+    60→    feature: "Project tagging + filtering",
+    61→    fieldNotes: true,
+    62→    notes: false,
+    63→    spreadsheet: "manual",
+    64→    sticky: false,
+    65→  },
+    66→  {
+    67→    feature: "Focus & energy tracking",
+    68→    fieldNotes: true,
+    69→    notes: false,
+    70→    spreadsheet: false,
+    71→    sticky: false,
+    72→  },
+    73→  {
+    74→    feature: "AI summary of any date range",
+    75→    fieldNotes: true,
+    76→    notes: false,
+    77→    spreadsheet: false,
+    78→    sticky: false,
+    79→  },
+    80→  {
+    81→    feature: "AI draft enhancement",
+    82→    fieldNotes: true,
+    83→    notes: false,
+    84→    spreadsheet: false,
+    85→    sticky: false,
+    86→  },
+    87→  {
+    88→    feature: "Read your week as a story",
+    89→    fieldNotes: true,
+    90→    notes: false,
+    91→    spreadsheet: false,
+    92→    sticky: false,
+    93→  },
+    94→  {
+    95→    feature: "Streaks & weekly stats",
+    96→    fieldNotes: true,
+    97→    notes: false,
+    98→    spreadsheet: "manual",
+    99→    sticky: false,
+   100→  },
+   101→];
+   102→
+   103→const TESTIMONIALS = [
+   104→  {
+   105→    quote:
+   106→      "I've tried every productivity app under the sun. Field Notes is the first one that feels like it was built for the work I actually do — not for someone's idea of a 'knowledge worker'.",
+   107→    name: "Maya Chen",
+   108→    role: "Engineering Manager",
+   109→    avatar: "/landing/avatar-1.jpg",
+   110→  },
+   111→  {
+   112→    quote:
+   113→      "The AI report is the killer feature. Every Friday I generate a summary of my week and drop it into my 1:1 doc. My manager thinks I'm incredibly organized.",
+   114→    name: "David Okonkwo",
+   115→    role: "Senior DevOps Engineer",
+   116→    avatar: "/landing/avatar-2.jpg",
+   117→  },
+   118→  {
+   119→    quote:
+   120→      "It's the little things — the focus pips, the category colors, the way an entry feels like a real notebook page. I actually want to log my work now.",
+   121→    name: "Priya Sharma",
+   122→    role: "Product Designer",
+   123→    avatar: "/landing/avatar-3.jpg",
+   124→  },
+   125→];
+   126→
+   127→const FAQS = [
+   128→  {
+   129→    q: "Is Field Notes free?",
+   130→    a: "Field Notes is free during beta. You can log unlimited entries, create unlimited projects, and generate AI reports at no cost. Paid plans for teams may come later, but your individual log will always have a free tier.",
+   131→  },
+   132→  {
+   133→    q: "Where is my data stored?",
+   134→    a: "Your entries and projects live in a database that only you can access through your signed-in session. The app is built to deploy on Supabase (Postgres) with row-level security, so your data is isolated per user.",
+   135→  },
+   136→  {
+   137→    q: "How does the AI work?",
+   138→    a: "Field Notes uses OpenRouter to power two features: Enhance (polishes a rough draft into a clean 2-3 sentence note) and the AI Dispatch (generates an editorial summary of any date range). Your entries are sent to the model only when you trigger these features — never on a schedule.",
+   139→  },
+   140→  {
+   141→    q: "Can I use it for standup notes or weekly reviews?",
+   142→    a: "Absolutely — that's the sweet spot. Log entries as you go, then generate an AI report for the week (or the day) and paste it into your standup doc, 1:1 notes, or weekly review. Many users do exactly this.",
+   143→  },
+   144→  {
+   145→    q: "Does it work on mobile?",
+   146→    a: "Yes. Field Notes is fully responsive — the composer, entry list, stats, and AI report all work on phone-sized screens. There's no native app; it's a web app that installs cleanly to your home screen.",
+   147→  },
+   148→  {
+   149→    q: "Can I self-host it?",
+   150→    a: "The app is built on Next.js, Prisma, and standard web APIs, and ships with a full deployment guide for Supabase + Cloudflare. You're welcome to self-host — the data model and API are intentionally simple.",
+   151→  },
+   152→];
+   153→
+   154→const TECH_BADGES = [
+   155→  "Next.js 16",
+   156→  "TypeScript",
+   157→  "Supabase",
+   158→  "Cloudflare",
+   159→  "Prisma",
+   160→  "Tailwind CSS",
+   161→];
+   162→
+   163→// --- main page -------------------------------------------------------------
+   164→
+   165→export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
+   166→  return (
+   167→    <div id="top" className="relative min-h-screen overflow-x-hidden">
+   168→      <ScrollProgress />
+   169→      <LandingNav onGetStarted={onGetStarted} />
+   170→      <Hero onGetStarted={onGetStarted} />
+   171→      <TechStrip />
+   172→      <Marquee />
+   173→      <Features />
+   174→      <Comparison />
+   175→      <Testimonials />
+   176→      <HowItWorks />
+   177→      <AISection />
+   178→      <FAQ />
+   179→      <FinalCTA onGetStarted={onGetStarted} />
+   180→      <LandingFooter onGetStarted={onGetStarted} columns />
+   181→    </div>
+   182→  );
+   183→}
+   184→
+   185→// --- HERO (refined) --------------------------------------------------------
+   186→
+   187→function Hero({ onGetStarted }: { onGetStarted: () => void }) {
+   188→  const ref = React.useRef<HTMLDivElement>(null);
+   189→  const { scrollYProgress } = useScroll({
+   190→    target: ref,
+   191→    offset: ["start start", "end start"],
+   192→  });
+   193→  const y = useTransform(scrollYProgress, [0, 1], [0, 140]);
+   194→  const opacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
+   195→  const scale = useTransform(scrollYProgress, [0, 0.85], [1, 0.95]);
+   196→
+   197→  return (
+   198→    <section
+   199→      ref={ref}
+   200→      className="relative flex min-h-screen items-center justify-center overflow-hidden pt-24 pb-16"
+   201→    >
+   202→      {/* background */}
+   203→      <div aria-hidden className="pointer-events-none absolute inset-0">
+   204→        <div
+   205→          className="absolute left-1/2 top-1/4 h-[520px] w-[760px] -translate-x-1/2 rounded-full opacity-[0.08] blur-[110px]"
+   206→          style={{ backgroundColor: "var(--color-primary)" }}
+   207→        />
+   208→        <div
+   209→          className="absolute inset-0"
+   210→          style={{
+   211→            background:
+   212→              "radial-gradient(ellipse 80% 50% at 50% 0%, color-mix(in oklch, var(--color-primary) 9%, transparent), transparent)",
+   213→          }}
+   214→        />
+   215→        {/* subtle grid */}
+   216→        <div
+   217→          className="absolute inset-0 opacity-[0.025]"
+   218→          style={{
+   219→            backgroundImage:
+   220→              "linear-gradient(var(--color-foreground) 1px, transparent 1px), linear-gradient(90deg, var(--color-foreground) 1px, transparent 1px)",
+   221→            backgroundSize: "64px 64px",
+   222→            maskImage:
+   223→              "radial-gradient(ellipse 70% 60% at 50% 40%, black, transparent)",
+   224→          }}
+   225→        />
+   226→      </div>
+   227→
+   228→      <motion.div
+   229→        style={{ y, opacity, scale }}
+   230→        className="relative mx-auto flex max-w-4xl flex-col items-center px-4 py-12 text-center sm:px-6"
+   231→      >
+   232→        {/* badge */}
+   233→        <motion.div
+   234→          initial={{ opacity: 0, y: 12 }}
+   235→          animate={{ opacity: 1, y: 0 }}
+   236→          transition={{ duration: 0.6, ease: EASE }}
+   237→          className="mb-8 inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/50 px-3 py-1 backdrop-blur-sm"
+   238→        >
+   239→          <span className="relative flex h-1.5 w-1.5">
+   240→            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+   241→            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+   242→          </span>
+   243→          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+   244→            Free during beta
+   245→          </span>
+   246→        </motion.div>
+   247→
+   248→        {/* headline */}
+   249→        <motion.h1
+   250→          initial={{ opacity: 0, y: 18 }}
+   251→          animate={{ opacity: 1, y: 0 }}
+   252→          transition={{ duration: 0.7, delay: 0.08, ease: EASE }}
+   253→          className="font-serif text-5xl leading-[1.02] tracking-tight text-foreground sm:text-6xl lg:text-7xl"
+   254→        >
+   255→          Log the work
+   256→          <br />
+   257→          <span className="text-primary">that actually got done.</span>
+   258→        </motion.h1>
+   259→
+   260→        {/* subhead */}
+   261→        <motion.p
+   262→          initial={{ opacity: 0, y: 18 }}
+   263→          animate={{ opacity: 1, y: 0 }}
+   264→          transition={{ duration: 0.7, delay: 0.18, ease: EASE }}
+   265→          className="mt-7 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg"
+   266→        >
+   267→          A considered daily log for the work you ship. Log accomplishments,
+   268→          tag them by project, and read your week back as an editorial spread —
+   269→          with AI summaries that actually sound like you.
+   270→        </motion.p>
+   271→
+   272→        {/* CTAs — distinct primary / secondary */}
+   273→        <motion.div
+   274→          initial={{ opacity: 0, y: 18 }}
+   275→          animate={{ opacity: 1, y: 0 }}
+   276→          transition={{ duration: 0.7, delay: 0.28, ease: EASE }}
+   277→          className="mt-10 flex flex-col items-center gap-3 sm:flex-row"
+   278→        >
+   279→          <button
+   280→            type="button"
+   281→            onClick={onGetStarted}
+   282→            className="group inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+   283→          >
+   284→            Start your dispatch
+   285→            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+   286→          </button>
+   287→          <a
+   288→            href="#features"
+   289→            className="inline-flex items-center gap-2 rounded-full border border-border bg-background/40 px-6 py-3 text-sm font-medium text-foreground backdrop-blur-sm transition-all hover:border-foreground/30 hover:bg-card/60"
+   290→          >
+   291→            See it in action
+   292→          </a>
+   293→        </motion.div>
+   294→
+   295→        {/* screenshot with more breathing room */}
+   296→        <motion.div
+   297→          initial={{ opacity: 0, y: 48 }}
+   298→          animate={{ opacity: 1, y: 0 }}
+   299→          transition={{ duration: 0.9, delay: 0.4, ease: EASE }}
+   300→          className="mt-20 w-full max-w-4xl"
+   301→        >
+   302→          <AppMockup src="/landing/app-dashboard.png" alt="Field Notes dashboard" />
+   303→        </motion.div>
+   304→      </motion.div>
+   305→    </section>
+   306→  );
+   307→}
+   308→
+   309→/** Glass-framed app screenshot with glow + hover tilt. */
+   310→function AppMockup({ src, alt }: { src: string; alt: string }) {
+   311→  return (
+   312→    <div className="group relative">
+   313→      <div
+   314→        aria-hidden
+   315→        className="absolute -inset-4 rounded-3xl opacity-20 blur-2xl transition-opacity duration-500 group-hover:opacity-30"
+   316→        style={{ backgroundColor: "var(--color-primary)" }}
+   317→      />
+   318→      <div className="relative overflow-hidden rounded-2xl border border-border/70 bg-card/80 p-2 shadow-2xl backdrop-blur-md transition-transform duration-300 group-hover:-translate-y-1">
+   319→        <div className="flex items-center gap-1.5 px-2 py-1.5">
+   320→          <span className="h-2.5 w-2.5 rounded-full bg-destructive/40" />
+   321→          <span className="h-2.5 w-2.5 rounded-full bg-amber-500/40" />
+   322→          <span className="h-2.5 w-2.5 rounded-full bg-green-500/40" />
+   323→        </div>
+   324→        <img src={src} alt={alt} className="w-full rounded-lg" loading="lazy" />
+   325→      </div>
+   326→    </div>
+   327→  );
+   328→}
+   329→
+   330→// --- TECH STRIP ------------------------------------------------------------
+   331→
+   332→function TechStrip() {
+   333→  return (
+   334→    <section className="border-y border-border/40 bg-card/20 py-6">
+   335→      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+   336→        <p className="mb-4 text-center font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground/60">
+   337→          Built with a modern stack
+   338→        </p>
+   339→        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+   340→          {TECH_BADGES.map((t) => (
+   341→            <span
+   342→              key={t}
+   343→              className="font-mono text-xs text-muted-foreground/70"
+   344→            >
+   345→              {t}
+   346→            </span>
+   347→          ))}
+   348→        </div>
+   349→      </div>
+   350→    </section>
+   351→  );
+   352→}
+   353→
+   354→// --- MARQUEE (enriched) ----------------------------------------------------
+   355→
+   356→const MARQUEE_ITEMS = [
+   357→  "Shipped",
+   358→  "Met",
+   359→  "Planned",
+   360→  "Reviewed",
+   361→  "Learned",
+   362→  "Fixed",
+   363→  "Led",
+   364→  "Other",
+   365→];
+   366→
+   367→function Marquee() {
+   368→  return (
+   369→    <section className="overflow-hidden border-b border-border/40 bg-background/40 py-6">
+   370→      <div className="flex overflow-hidden">
+   371→        <motion.div
+   372→          animate={{ x: ["0%", "-50%"] }}
+   373→          transition={{ duration: 32, repeat: Infinity, ease: "linear" }}
+   374→          className="flex shrink-0 items-center gap-10 pr-10"
+   375→        >
+   376→          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((text, i) => (
+   377→            <div key={i} className="flex items-center gap-3">
+   378→              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+   379→              <span className="font-serif text-2xl text-muted-foreground/70 whitespace-nowrap">
+   380→                {text}
+   381→              </span>
+   382→            </div>
+   383→          ))}
+   384→        </motion.div>
+   385→      </div>
+   386→    </section>
+   387→  );
+   388→}
+   389→
+   390→// --- FEATURES --------------------------------------------------------------
+   391→
+   392→function Features() {
+   393→  return (
+   394→    <section id="features" className="mx-auto max-w-6xl px-4 py-24 sm:px-6 sm:py-32">
+   395→      <motion.div
+   396→        initial={{ opacity: 0, y: 20 }}
+   397→        whileInView={{ opacity: 1, y: 0 }}
+   398→        viewport={{ once: true, margin: "-80px" }}
+   399→        transition={{ duration: 0.6, ease: EASE }}
+   400→        className="mx-auto max-w-2xl text-center"
+   401→      >
+   402→        <SectionLabel index="01" className="justify-center">
+   403→          Features
+   404→        </SectionLabel>
+   405→        <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+   406→          Built for the work you do.
+   407→        </h2>
+   408→        <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+   409→          Every part of Field Notes is designed to feel considered — from the
+   410→          composer to the command palette to the AI summaries.
+   411→        </p>
+   412→      </motion.div>
+   413→
+   414→      <div className="mt-20 flex flex-col gap-28">
+   415→        {FEATURES.map((f, i) => (
+   416→          <FeatureRow key={f.title} feature={f} index={i} />
+   417→        ))}
+   418→      </div>
+   419→    </section>
+   420→  );
+   421→}
+   422→
+   423→function FeatureRow({
+   424→  feature,
+   425→  index,
+   426→}: {
+   427→  feature: (typeof FEATURES)[number];
+   428→  index: number;
+   429→}) {
+   430→  const reversed = index % 2 === 1;
+   431→  return (
+   432→    <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-20">
+   433→      <motion.div
+   434→        initial={{ opacity: 0, x: reversed ? 30 : -30 }}
+   435→        whileInView={{ opacity: 1, x: 0 }}
+   436→        viewport={{ once: true, margin: "-80px" }}
+   437→        transition={{ duration: 0.7, ease: EASE }}
+   438→        className={cn("flex flex-col gap-5", reversed && "lg:order-2")}
+   439→      >
+   440→        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-border/60 bg-card/50 px-3 py-1">
+   441→          <feature.icon className="h-3.5 w-3.5 text-primary" />
+   442→          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+   443→            {feature.badge}
+   444→          </span>
+   445→        </div>
+   446→        <h3 className="font-serif text-3xl tracking-tight text-foreground sm:text-4xl">
+   447→          {feature.title}
+   448→        </h3>
+   449→        <p className="max-w-md text-base leading-relaxed text-muted-foreground">
+   450→          {feature.body}
+   451→        </p>
+   452→        <ul className="mt-2 flex flex-col gap-2">
+   453→          {getFeaturePoints(feature.title).map((point) => (
+   454→            <li key={point} className="flex items-start gap-2 text-sm text-foreground/80">
+   455→              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+   456→              {point}
+   457→            </li>
+   458→          ))}
+   459→        </ul>
+   460→      </motion.div>
+   461→
+   462→      <motion.div
+   463→        initial={{ opacity: 0, x: reversed ? -30 : 30, scale: 0.96 }}
+   464→        whileInView={{ opacity: 1, x: 0, scale: 1 }}
+   465→        viewport={{ once: true, margin: "-80px" }}
+   466→        transition={{ duration: 0.7, ease: EASE }}
+   467→        className={cn(reversed && "lg:order-1")}
+   468→      >
+   469→        <AppMockup src={feature.screenshot} alt={feature.title} />
+   470→      </motion.div>
+   471→    </div>
+   472→  );
+   473→}
+   474→
+   475→function getFeaturePoints(title: string): string[] {
+   476→  switch (title) {
+   477→    case "Tactile logging":
+   478→      return [
+   479→        "8 categories: Shipped, Met, Planned, Reviewed, Learned, Fixed, Led, Other",
+   480→        "1–5 focus pips to mark your energy",
+   481→        "AI Enhance polishes rough drafts into rich notes",
+   482→        "⌘K command palette for everything",
+   483→      ];
+   484→    case "Project tracking":
+   485→      return [
+   486→        "Six earthy project colors",
+   487→        "Filter the dispatch by any project",
+   488→        "Per-project entry counts",
+   489→        "Archive projects without losing history",
+   490→      ];
+   491→    case "AI dispatch":
+   492→      return [
+   493→        "Editorial headline + summary",
+   494→        "Recurring themes, surfaced automatically",
+   495→        "Per-project notes and an outlook",
+   496→        "Any date range — today, 7 days, 30 days, custom",
+   497→      ];
+   498→    default:
+   499→      return [];
+   500→  }
+   501→}
+   502→
+   503→// --- COMPARISON ------------------------------------------------------------
+   504→
+   505→function Comparison() {
+   506→  return (
+   507→    <section className="relative overflow-hidden border-y border-border/40 bg-card/20 py-24 sm:py-32">
+   508→      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+   509→        <motion.div
+   510→          initial={{ opacity: 0, y: 20 }}
+   511→          whileInView={{ opacity: 1, y: 0 }}
+   512→          viewport={{ once: true, margin: "-80px" }}
+   513→          transition={{ duration: 0.6, ease: EASE }}
+   514→          className="mx-auto max-w-2xl text-center"
+   515→        >
+   516→          <SectionLabel index="02" className="justify-center">
+   517→            Why Field Notes
+   518→          </SectionLabel>
+   519→          <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+   520→            Not another notes app.
+   521→          </h2>
+   522→          <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+   523→            Spreadsheets get messy. Sticky notes disappear. Generic notes apps
+   524→            don't understand your work. Field Notes is built specifically for
+   525→            logging what you ship.
+   526→          </p>
+   527→        </motion.div>
+   528→
+   529→        {/* comparison table */}
+   530→        <motion.div
+   531→          initial={{ opacity: 0, y: 24 }}
+   532→          whileInView={{ opacity: 1, y: 0 }}
+   533→          viewport={{ once: true, margin: "-60px" }}
+   534→          transition={{ duration: 0.7, ease: EASE }}
+   535→          className="mt-14 overflow-x-auto"
+   536→        >
+   537→          <table className="w-full border-collapse text-sm">
+   538→            <thead>
+   539→              <tr className="border-b border-border">
+   540→                <th className="py-3 pr-4 text-left font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+   541→                  Feature
+   542→                </th>
+   543→                <th className="px-3 py-3 text-center">
+   544→                  <span className="font-serif text-base text-primary">Field Notes</span>
+   545→                </th>
+   546→                <th className="px-3 py-3 text-center font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+   547→                  Notes app
+   548→                </th>
+   549→                <th className="px-3 py-3 text-center font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+   550→                  Spreadsheet
+   551→                </th>
+   552→                <th className="px-3 py-3 pl-4 text-center font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+   553→                  Sticky note
+   554→                </th>
+   555→              </tr>
+   556→            </thead>
+   557→            <tbody>
+   558→              {COMPARISON.map((row, i) => (
+   559→                <motion.tr
+   560→                  key={row.feature}
+   561→                  initial={{ opacity: 0 }}
+   562→                  whileInView={{ opacity: 1 }}
+   563→                  viewport={{ once: true }}
+   564→                  transition={{ duration: 0.4, delay: i * 0.05 }}
+   565→                  className="border-b border-border/50"
+   566→                >
+   567→                  <td className="py-3 pr-4 text-left text-foreground/90">
+   568→                    {row.feature}
+   569→                  </td>
+   570→                  <td className="px-3 py-3 text-center">
+   571→                    <Cell value={row.fieldNotes} highlight />
+   572→                  </td>
+   573→                  <td className="px-3 py-3 text-center">
+   574→                    <Cell value={row.notes} />
+   575→                  </td>
+   576→                  <td className="px-3 py-3 text-center">
+   577→                    <Cell value={row.spreadsheet} />
+   578→                  </td>
+   579→                  <td className="px-3 py-3 pl-4 text-center">
+   580→                    <Cell value={row.sticky} />
+   581→                  </td>
+   582→                </motion.tr>
+   583→              ))}
+   584→            </tbody>
+   585→          </table>
+   586→        </motion.div>
+   587→      </div>
+   588→    </section>
+   589→  );
+   590→}
+   591→
+   592→function Cell({
+   593→  value,
+   594→  highlight,
+   595→}: {
+   596→  value: boolean | "partial" | "manual";
+   597→  highlight?: boolean;
+   598→}) {
+   599→  if (value === true) {
+   600→    return (
+   601→      <span
+   602→        className={cn(
+   603→          "inline-flex h-6 w-6 items-center justify-center rounded-full",
+   604→          highlight
+   605→            ? "bg-primary/15 text-primary"
+   606→            : "bg-muted text-muted-foreground"
+   607→        )}
+   608→      >
+   609→        <Check className="h-3.5 w-3.5" />
+   610→      </span>
+   611→    );
+   612→  }
+   613→  if (value === "partial" || value === "manual") {
+   614→    return (
+   615→      <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground/60">
+   616→        {value}
+   617→      </span>
+   618→    );
+   619→  }
+   620→  return (
+   621→    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground/30">
+   622→      <X className="h-3.5 w-3.5" />
+   623→    </span>
+   624→  );
+   625→}
+   626→
+   627→// --- TESTIMONIALS ----------------------------------------------------------
+   628→
+   629→function Testimonials() {
+   630→  return (
+   631→    <section className="mx-auto max-w-6xl px-4 py-24 sm:px-6 sm:py-32">
+   632→      <motion.div
+   633→        initial={{ opacity: 0, y: 20 }}
+   634→        whileInView={{ opacity: 1, y: 0 }}
+   635→        viewport={{ once: true, margin: "-80px" }}
+   636→        transition={{ duration: 0.6, ease: EASE }}
+   637→        className="mx-auto max-w-2xl text-center"
+   638→      >
+   639→        <SectionLabel index="03" className="justify-center">
+   640→          From the field
+   641→        </SectionLabel>
+   642→        <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+   643→          Loved by people who ship.
+   644→        </h2>
+   645→      </motion.div>
+   646→
+   647→      <div className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-3">
+   648→        {TESTIMONIALS.map((t, i) => (
+   649→          <motion.figure
+   650→            key={t.name}
+   651→            initial={{ opacity: 0, y: 24 }}
+   652→            whileInView={{ opacity: 1, y: 0 }}
+   653→            viewport={{ once: true, margin: "-60px" }}
+   654→            transition={{ duration: 0.6, delay: i * 0.12, ease: EASE }}
+   655→            className="relative flex flex-col gap-5 rounded-2xl border border-border/60 bg-card/50 p-6 backdrop-blur-sm transition-colors hover:border-foreground/20"
+   656→          >
+   657→            <Quote className="h-6 w-6 text-primary/30" />
+   658→            <blockquote className="flex-1 font-serif text-base leading-relaxed text-foreground/90">
+   659→              {t.quote}
+   660→            </blockquote>
+   661→            <figcaption className="flex items-center gap-3">
+   662→              <img
+   663→                src={t.avatar}
+   664→                alt={t.name}
+   665→                className="h-10 w-10 rounded-full border border-border object-cover"
+   666→              />
+   667→              <div>
+   668→                <p className="text-sm font-medium text-foreground">{t.name}</p>
+   669→                <p className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
+   670→                  {t.role}
+   671→                </p>
+   672→              </div>
+   673→            </figcaption>
+   674→          </motion.figure>
+   675→        ))}
+   676→      </div>
+   677→    </section>
+   678→  );
+   679→}
+   680→
+   681→// --- HOW IT WORKS ----------------------------------------------------------
+   682→
+   683→function HowItWorks() {
+   684→  const steps = [
+   685→    {
+   686→      n: "01",
+   687→      title: "Log what you did",
+   688→      body: "Open the composer, type a rough note, pick a category and project. Hit ⌘+⏎ or click Log it. Optionally Enhance with AI.",
+   689→      icon: Feather,
+   690→    },
+   691→    {
+   692→      n: "02",
+   693→      title: "Tag and filter",
+   694→      body: "Every entry belongs to a project. Filter the dispatch by project to see exactly what you worked on across each thread.",
+   695→      icon: FolderKanban,
+   696→    },
+   697→    {
+   698→      n: "03",
+   699→      title: "Read it back",
+   700→      body: "Open the AI Report, pick a date range, and get an editorial summary of your week — themes, highlights, and an outlook.",
+   701→      icon: Sparkles,
+   702→    },
+   703→  ];
+   704→
+   705→  return (
+   706→    <section className="relative overflow-hidden border-y border-border/40 bg-card/20 py-24 sm:py-32">
+   707→      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+   708→        <motion.div
+   709→          initial={{ opacity: 0, y: 20 }}
+   710→          whileInView={{ opacity: 1, y: 0 }}
+   711→          viewport={{ once: true, margin: "-80px" }}
+   712→          transition={{ duration: 0.6, ease: EASE }}
+   713→          className="mx-auto max-w-2xl text-center"
+   714→        >
+   715→          <SectionLabel index="04" className="justify-center">
+   716→            How it works
+   717→          </SectionLabel>
+   718→          <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+   719→            Three steps. One habit.
+   720→          </h2>
+   721→        </motion.div>
+   722→
+   723→        <div className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-3">
+   724→          {steps.map((s, i) => (
+   725→            <motion.div
+   726→              key={s.n}
+   727→              initial={{ opacity: 0, y: 24 }}
+   728→              whileInView={{ opacity: 1, y: 0 }}
+   729→              viewport={{ once: true, margin: "-60px" }}
+   730→              transition={{ duration: 0.6, delay: i * 0.12, ease: EASE }}
+   731→              className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/50 p-6 backdrop-blur-sm transition-colors hover:border-foreground/20"
+   732→            >
+   733→              <div
+   734→                aria-hidden
+   735→                className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-[0.05] blur-2xl transition-opacity group-hover:opacity-[0.1]"
+   736→                style={{ backgroundColor: "var(--color-primary)" }}
+   737→              />
+   738→              <div className="flex items-center justify-between">
+   739→                <s.icon className="h-5 w-5 text-primary" />
+   740→                <span className="font-serif text-3xl text-muted-foreground/30 tabular-nums">
+   741→                  {s.n}
+   742→                </span>
+   743→              </div>
+   744→              <h3 className="mt-4 font-serif text-xl text-foreground">{s.title}</h3>
+   745→              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+   746→                {s.body}
+   747→              </p>
+   748→            </motion.div>
+   749→          ))}
+   750→        </div>
+   751→      </div>
+   752→    </section>
+   753→  );
+   754→}
+   755→
+   756→// --- AI SECTION ------------------------------------------------------------
+   757→
+   758→function AISection() {
+   759→  const items = [
+   760→    {
+   761→      icon: Wand2,
+   762→      title: "Enhance",
+   763→      body: "Type a rough note, click Enhance, and get a polished 2-3 sentence entry that adds context and impact.",
+   764→    },
+   765→    {
+   766→      icon: Sparkles,
+   767→      title: "Dispatch summary",
+   768→      body: "Generate an editorial summary of any date range — headline, themes, highlights, project notes, and an outlook.",
+   769→    },
+   770→    {
+   771→      icon: TrendingUp,
+   772→      title: "Themes & patterns",
+   773→      body: "The AI surfaces recurring themes across your week so you can see the arc of your work, not just the list.",
+   774→    },
+   775→  ];
+   776→
+   777→  return (
+   778→    <section id="ai" className="mx-auto max-w-6xl px-4 py-24 sm:px-6 sm:py-32">
+   779→      <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-16">
+   780→        <motion.div
+   781→          initial={{ opacity: 0, x: -30 }}
+   782→          whileInView={{ opacity: 1, x: 0 }}
+   783→          viewport={{ once: true, margin: "-80px" }}
+   784→          transition={{ duration: 0.7, ease: EASE }}
+   785→          className="flex flex-col gap-6"
+   786→        >
+   787→          <div>
+   788→            <SectionLabel index="05">AI, built in</SectionLabel>
+   789→            <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+   790→              Your work, read back
+   791→              <br />
+   792→              <span className="text-primary">like an editor wrote it.</span>
+   793→            </h2>
+   794→            <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">
+   795→              Field Notes uses AI to do the tedious work — polishing your rough
+   796→              drafts and summarizing your week — so you can focus on the work
+   797→              itself.
+   798→            </p>
+   799→          </div>
+   800→
+   801→          <div className="flex flex-col gap-3">
+   802→            {items.map((it, i) => (
+   803→              <motion.div
+   804→                key={it.title}
+   805→                initial={{ opacity: 0, y: 16 }}
+   806→                whileInView={{ opacity: 1, y: 0 }}
+   807→                viewport={{ once: true, margin: "-40px" }}
+   808→                transition={{ duration: 0.5, delay: i * 0.1, ease: EASE }}
+   809→                className="flex gap-3 rounded-xl border border-border/60 bg-card/40 p-4 backdrop-blur-sm transition-colors hover:border-foreground/20"
+   810→              >
+   811→                <div className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/5">
+   812→                  <it.icon className="h-4 w-4 text-primary" />
+   813→                </div>
+   814→                <div>
+   815→                  <p className="font-serif text-base text-foreground">{it.title}</p>
+   816→                  <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+   817→                    {it.body}
+   818→                  </p>
+   819→                </div>
+   820→              </motion.div>
+   821→            ))}
+   822→          </div>
+   823→        </motion.div>
+   824→
+   825→        <motion.div
+   826→          initial={{ opacity: 0, x: 30, scale: 0.96 }}
+   827→          whileInView={{ opacity: 1, x: 0, scale: 1 }}
+   828→          viewport={{ once: true, margin: "-80px" }}
+   829→          transition={{ duration: 0.7, ease: EASE }}
+   830→        >
+   831→          <AppMockup src="/landing/app-report.png" alt="AI-generated report" />
+   832→        </motion.div>
+   833→      </div>
+   834→    </section>
+   835→  );
+   836→}
+   837→
+   838→// --- FAQ -------------------------------------------------------------------
+   839→
+   840→function FAQ() {
+   841→  const [open, setOpen] = React.useState<number | null>(0);
+   842→  return (
+   843→    <section className="mx-auto max-w-3xl px-4 py-24 sm:px-6 sm:py-32">
+   844→      <motion.div
+   845→        initial={{ opacity: 0, y: 20 }}
+   846→        whileInView={{ opacity: 1, y: 0 }}
+   847→        viewport={{ once: true, margin: "-80px" }}
+   848→        transition={{ duration: 0.6, ease: EASE }}
+   849→        className="text-center"
+   850→      >
+   851→        <SectionLabel index="06" className="justify-center">
+   852→          FAQ
+   853→        </SectionLabel>
+   854→        <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+   855→          Questions, answered.
+   856→        </h2>
+   857→      </motion.div>
+   858→
+   859→      <div className="mt-12 flex flex-col gap-2">
+   860→        {FAQS.map((f, i) => {
+   861→          const isOpen = open === i;
+   862→          return (
+   863→            <motion.div
+   864→              key={i}
+   865→              initial={{ opacity: 0, y: 12 }}
+   866→              whileInView={{ opacity: 1, y: 0 }}
+   867→              viewport={{ once: true, margin: "-40px" }}
+   868→              transition={{ duration: 0.4, delay: i * 0.05, ease: EASE }}
+   869→              className="overflow-hidden rounded-xl border border-border/60 bg-card/40"
+   870→            >
+   871→              <button
+   872→                type="button"
+   873→                onClick={() => setOpen(isOpen ? null : i)}
+   874→                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+   875→              >
+   876→                <span className="font-serif text-base text-foreground">{f.q}</span>
+   877→                <ChevronDown
+   878→                  className={cn(
+   879→                    "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200",
+   880→                    isOpen && "rotate-180"
+   881→                  )}
+   882→                />
+   883→              </button>
+   884→              <AnimatePresence initial={false}>
+   885→                {isOpen && (
+   886→                  <motion.div
+   887→                    initial={{ height: 0, opacity: 0 }}
+   888→                    animate={{ height: "auto", opacity: 1 }}
+   889→                    exit={{ height: 0, opacity: 0 }}
+   890→                    transition={{ duration: 0.25, ease: EASE }}
+   891→                    className="overflow-hidden"
+   892→                  >
+   893→                    <p className="px-5 pb-4 text-sm leading-relaxed text-muted-foreground">
+   894→                      {f.a}
+   895→                    </p>
+   896→                  </motion.div>
+   897→                )}
+   898→              </AnimatePresence>
+   899→            </motion.div>
+   900→          );
+   901→        })}
+   902→      </div>
+   903→    </section>
+   904→  );
+   905→}
+   906→
+   907→// --- FINAL CTA -------------------------------------------------------------
+   908→
+   909→function FinalCTA({ onGetStarted }: { onGetStarted: () => void }) {
+   910→  return (
+   911→    <section className="relative overflow-hidden px-4 py-24 sm:px-6 sm:py-32">
+   912→      <div
+   913→        aria-hidden
+   914→        className="pointer-events-none absolute left-1/2 top-1/2 h-[400px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.08] blur-[80px]"
+   915→        style={{ backgroundColor: "var(--color-primary)" }}
+   916→      />
+   917→      <motion.div
+   918→        initial={{ opacity: 0, y: 24 }}
+   919→        whileInView={{ opacity: 1, y: 0 }}
+   920→        viewport={{ once: true, margin: "-80px" }}
+   921→        transition={{ duration: 0.7, ease: EASE }}
+   922→        className="relative mx-auto max-w-2xl text-center"
+   923→      >
+   924→        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-3 py-1">
+   925→          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+   926→          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary">
+   927→            Free during beta
+   928→          </span>
+   929→        </div>
+   930→        <h2 className="font-serif text-4xl tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+   931→          A blank page
+   932→          <br />
+   933→          <span className="text-primary">worth filling.</span>
+   934→        </h2>
+   935→        <p className="mx-auto mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
+   936→          Start logging your work today. Small notes compound into a record
+   937→          you'll be glad to read back. No credit card, no setup — just sign in
+   938→          and go.
+   939→        </p>
+   940→        <div className="mt-8 flex justify-center">
+   941→          <button
+   942→            type="button"
+   943→            onClick={onGetStarted}
+   944→            className="group inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+   945→          >
+   946→            Start your dispatch
+   947→            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+   948→          </button>
+   949→        </div>
+   950→        <div className="mt-6 flex flex-wrap items-center justify-center gap-5">
+   951→          {[
+   952→            { icon: Clock, label: "30s to log an entry" },
+   953→            { icon: Layers, label: "8 categories" },
+   954→            { icon: Sparkles, label: "AI summaries" },
+   955→          ].map((item) => (
+   956→            <div
+   957→              key={item.label}
+   958→              className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground"
+   959→            >
+   960→              <item.icon className="h-3 w-3" />
+   961→              {item.label}
+   962→            </div>
+   963→          ))}
+   964→        </div>
+   965→      </motion.div>
+   966→    </section>
+   967→  );
+   968→}
+   969→

@@ -15,6 +15,9 @@ import {
   X,
   ChevronDown,
   Quote,
+  Github,
+  GitCommit,
+  Zap,
 } from "lucide-react";
 import { LandingNav, LandingFooter } from "./landing-nav";
 import { ScrollProgress, SectionLabel } from "./landing-primitives";
@@ -149,6 +152,10 @@ const FAQS = [
     q: "Can I self-host it?",
     a: "The app is built on Next.js, Prisma, and standard web APIs, and ships with a full deployment guide for Supabase + Cloudflare. You're welcome to self-host — the data model and API are intentionally simple.",
   },
+  {
+    q: "How does the GitHub integration work?",
+    a: "Connect a repo and Field Notes gives you a webhook URL plus a shared secret. Every push event GitHub sends is verified with an HMAC-SHA256 signature, so only GitHub can write to your log. Each commit becomes a Shipped entry tagged to the right project, with links back to the commit on github.com. Deliveries are deduplicated by ID, so a retried webhook never creates a duplicate entry.",
+  },
 ];
 
 const TECH_BADGES = [
@@ -175,6 +182,7 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
       <Testimonials />
       <HowItWorks />
       <AISection />
+      <GithubSection onGetStarted={onGetStarted} />
       <FAQ />
       <FinalCTA onGetStarted={onGetStarted} />
       <LandingFooter onGetStarted={onGetStarted} columns />
@@ -835,6 +843,241 @@ function AISection() {
   );
 }
 
+// --- GITHUB SECTION --------------------------------------------------------
+
+function GithubSection({ onGetStarted }: { onGetStarted: () => void }) {
+  const commits = [
+    "feat: add login page with OAuth",
+    "fix: timezone offset in date picker",
+    "refactor: clean up search utilities",
+  ];
+  const steps = [
+    {
+      n: "01",
+      title: "Connect your repo",
+      body: "Drop the webhook URL into your repo settings along with a shared secret. We verify every delivery with HMAC-SHA256.",
+    },
+    {
+      n: "02",
+      title: "Push as usual",
+      body: "Push to main. GitHub fires a push event to Field Notes — no action required on your end, no browser tab to keep open.",
+    },
+    {
+      n: "03",
+      title: "It logs itself",
+      body: "A Shipped entry appears with the commit messages, links back to each commit on github.com, and the right project tagged.",
+    },
+  ];
+  const features = [
+    "HMAC signature verification",
+    "Repo → project auto-tagging",
+    "Dedup by delivery ID",
+    "Works with any GitHub repo",
+  ];
+
+  return (
+    <section className="border-y border-border/40 bg-card/20 py-24 sm:py-32">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.6, ease: EASE }}
+          className="mx-auto max-w-2xl text-center"
+        >
+          <SectionLabel index="06" className="justify-center">
+            GitHub integration
+          </SectionLabel>
+          <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+            Your commits,{" "}
+            <span className="text-primary">logged automatically.</span>
+          </h2>
+          <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+            Connect a GitHub repo and every push creates an entry for you —
+            tagged to the right project, with the commit messages and a link
+            back to each commit. No copy-paste, no “did I ship that on
+            Tuesday?”.
+          </p>
+        </motion.div>
+
+        <div className="mt-16 grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16 lg:items-start">
+          {/* LEFT: visual flow — git push → entry */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.7, ease: EASE }}
+            className="flex flex-col gap-3"
+          >
+            {/* git push card */}
+            <div className="rounded-xl border border-border/70 bg-card/70 p-4 shadow-sm backdrop-blur-sm">
+              <div className="mb-3 flex items-center gap-2">
+                <Github className="h-3.5 w-3.5 text-foreground/80" />
+                <span className="font-mono text-[11px] text-foreground/80">
+                  git push origin main
+                </span>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                {commits.map((c, i) => (
+                  <motion.div
+                    key={c}
+                    initial={{ opacity: 0, x: -8 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{
+                      duration: 0.4,
+                      delay: 0.2 + i * 0.1,
+                      ease: EASE,
+                    }}
+                    className="flex items-center gap-2 rounded-lg border border-border/50 bg-background/40 px-2.5 py-1.5"
+                  >
+                    <GitCommit className="h-3 w-3 shrink-0 text-muted-foreground" />
+                    <span className="truncate font-mono text-[11px] text-foreground/80">
+                      {c}
+                    </span>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+
+            {/* animated connector */}
+            <div className="flex flex-col items-center gap-1 py-1">
+              <span className="h-4 w-px bg-border" aria-hidden />
+              <motion.span
+                initial={{ scale: 0.6, opacity: 0 }}
+                whileInView={{ scale: 1, opacity: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.4, delay: 0.5, ease: EASE }}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-primary"
+              >
+                <Zap className="h-3.5 w-3.5" />
+              </motion.span>
+              <span className="h-4 w-px bg-border" aria-hidden />
+            </div>
+
+            {/* Field Notes entry card */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.5, delay: 0.6, ease: EASE }}
+              className="relative overflow-hidden rounded-xl border border-border bg-card p-4 pl-5 shadow-sm"
+            >
+              <span
+                aria-hidden
+                className="absolute left-0 top-0 h-full w-1"
+                style={{ backgroundColor: "var(--cat-shipped)" }}
+              />
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <span
+                  className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider"
+                  style={{ color: "var(--cat-shipped)" }}
+                >
+                  <span aria-hidden>◆</span>
+                  Shipped
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/50 px-2 py-0.5 font-mono uppercase tracking-wide text-[10px]">
+                  <span
+                    aria-hidden
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: "var(--proj-brick)" }}
+                  />
+                  <span className="text-muted-foreground">intranet-app</span>
+                </span>
+              </div>
+              <h3 className="font-serif text-lg leading-snug text-foreground">
+                Shipped 3 commits to intranet-app
+              </h3>
+              <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+                {commits.join("\n")}
+              </p>
+              <p className="mt-2.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground/70">
+                Auto-logged from GitHub · just now
+              </p>
+            </motion.div>
+          </motion.div>
+
+          {/* RIGHT: steps + checklist + CTA */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.7, ease: EASE }}
+            className="flex flex-col gap-8"
+          >
+            {/* numbered steps with connecting line */}
+            <div className="relative flex flex-col gap-6 pl-8">
+              <span
+                aria-hidden
+                className="absolute left-[11px] top-3 bottom-3 w-px bg-border"
+              />
+              {steps.map((s, i) => (
+                <motion.div
+                  key={s.n}
+                  initial={{ opacity: 0, x: 12 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.5, delay: i * 0.12, ease: EASE }}
+                  className="relative"
+                >
+                  <span
+                    aria-hidden
+                    className="absolute -left-8 top-0 inline-flex h-6 w-6 items-center justify-center rounded-full border border-primary/30 bg-background font-mono text-[10px] tabular-nums text-primary"
+                  >
+                    {s.n}
+                  </span>
+                  <h3 className="font-serif text-lg text-foreground">
+                    {s.title}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    {s.body}
+                  </p>
+                </motion.div>
+              ))}
+            </div>
+
+            {/* feature checklist */}
+            <motion.ul
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.5, ease: EASE }}
+              className="flex flex-col gap-2"
+            >
+              {features.map((f) => (
+                <li
+                  key={f}
+                  className="flex items-start gap-2 text-sm text-foreground/80"
+                >
+                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  {f}
+                </li>
+              ))}
+            </motion.ul>
+
+            {/* CTA */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.5, ease: EASE }}
+            >
+              <button
+                type="button"
+                onClick={onGetStarted}
+                className="group inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                <Github className="h-4 w-4" />
+                Connect your repo
+              </button>
+            </motion.div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // --- FAQ -------------------------------------------------------------------
 
 function FAQ() {
@@ -848,7 +1091,7 @@ function FAQ() {
         transition={{ duration: 0.6, ease: EASE }}
         className="text-center"
       >
-        <SectionLabel index="06" className="justify-center">
+        <SectionLabel index="07" className="justify-center">
           FAQ
         </SectionLabel>
         <h2 className="mt-4 font-serif text-4xl tracking-tight text-foreground sm:text-5xl">

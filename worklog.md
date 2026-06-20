@@ -123,3 +123,61 @@
 - `signGithubBody` was added to `src/lib/github.ts` (not in the spec's function list) because the simulate route needs to sign the payload before verifying it — inlining the HMAC logic in the route would duplicate `verifyGithubSignature`'s crypto. Kept symmetric with `verifyGithubSignature` in the same module.
 - No `db:push` was needed — the `GithubConfig` and `EntrySource` tables already exist (the webhook route's `getGithubConfig` query ran without error against the live SQLite DB).
 
+
+## RESTORE-3 — Restored search utility, search bar, link chips, landing GitHub section (2025)
+
+**Agent:** search-and-landing-restorer
+**Task ID:** RESTORE-3
+**Scope:** Recreate four lost pieces lost in a sandbox reset — the real-time search utility, the search bar component, the link-chips component, and a new GitHub section on the marketing landing page (plus a supporting `linkLabel` helper in `src/lib/types.ts`).
+
+### Context discovered
+- Read `worklog.md` (RESTORE-1, RESTORE-2) and the existing `/home/z/my-project/agent-ctx/RESTORE-{1,2}-*.md` notes to understand the design system (warm earth tones, Fraunces serif, JetBrains Mono labels, `rounded-xl border border-border bg-card/50` panels, clay/`--color-primary` accent).
+- The `Entry` interface in `src/lib/types.ts` does **not** surface a `links` field, but the Prisma `Entry` row does store `links` as a JSON string and `/api/entries` returns the full row — so at runtime every entry object carries `links` even though the TS type omits it. The search utility reads it defensively via a cast.
+- `app-shell.tsx` already references `input[aria-label="Search entries"]` in its mobile-tab handler (line 144) — so the new `SearchBar` input ships with that aria-label to stay compatible when a later task wires it into the dashboard.
+- `landing-page.tsx` already uses `SectionLabel` from `./landing-primitives`, a shared `EASE = [0.22, 1, 0.36, 1]` constant, and `motion` from framer-motion. The page section index ran 01–06 with FAQ at "06"; the new GitHub section takes "06" and FAQ is bumped to "07".
+- The export route (`/api/export`) already derives a per-link label from the last path segment — I mirrored that exact strategy in a new `linkLabel()` helper so chips and exports agree.
+
+### Files created / edited
+
+1. **`src/lib/types.ts`** (edited — added `linkLabel`)
+   - `linkLabel(url)` — derives a short, human label from a URL: returns the last non-empty path segment (decoded), falls back to the hostname, and finally to the raw string if `new URL` throws. Same logic the export route inlines, now shared.
+
+2. **`src/lib/search.ts`** (new)
+   - `SearchableEntry` extends `Entry` with `projectName: string | null`.
+   - `SearchMatch = { entry: SearchableEntry; matched: string[] }`.
+   - `CATEGORY_ALIASES: Record<Category, string[]>` — exactly the spec's alias table (shipped→[shipped,ship,delivered,deployed], …, other→[other,admin,misc]).
+   - `withProjectNames(entries, projects)` — O(n+m) map lookup, returns new `SearchableEntry[]` (preserves runtime `links` field via spread).
+   - `searchEntries(entries, query)` — multi-token AND search. Empty query → all entries with `matched: []`. For each entry, builds a lowercased haystack of: title, note, category id + label + aliases, project name, raw `YYYY-MM-DD` date, `prettyDateLabel(date)`, and each link URL + `linkLabel(url)` (parsed defensively from the runtime `links` JSON string). A token "matches" if it's a substring of any haystack entry. Entry is included only when **every** token matches; `matched` lists the matching tokens.
+   - `highlightMatch(text, query)` — splits text into alternating `{ text, isMatch }` runs. Multi-token, longest-match-first, case-insensitive. Empty query/text → single unmatched run so callers can render unconditionally.
+
+3. **`src/components/field/search-bar.tsx`** (new, `"use client"`)
+   - Glass container: `rounded-xl border border-border bg-card/60 backdrop-blur-sm focus-within:border-primary/40`.
+   - `Search` icon (turns primary when there's text), uncontrolled-friendly text input with `aria-label="Search entries"` (so the existing mobile-tab focus handler can find it).
+   - Right-side affordance swaps on state: empty → `<kbd>⌘F</kbd>` hint; typing → result count (`"1 match"` / `"N matches"`, `aria-live="polite"`, hidden on `<sm` to save space) + `X` clear button that re-focuses the input.
+   - Global `⌘F`/`Ctrl+F` listener focuses + selects the input (suppresses browser find-in-page; deliberately passes through `⌘Shift+F`/`⌘Alt+F`).
+
+4. **`src/components/field/link-chips.tsx`** (new, `"use client"`)
+   - `LinkChips({ links, onRemove, editable, className })` — renders each URL as a chip styled per spec (`inline-flex items-center gap-1 rounded-full border border-border/70 bg-card/40 py-0.5 pl-2 pr-1.5 font-mono text-[10px] max-w-[200px]`), with a `Link` icon, the `linkLabel(url)` text (CSS-truncated, `title={url}` for hover), `target="_blank" rel="noopener noreferrer"`. When `editable`, an inline `X` button calls `onRemove(url)`.
+   - `LinkInput({ onAdd, className })` — pill-shaped input + `Plus` button. Auto-prefixes `https://` when the user typed a bare domain/path; validates with `new URL()` (silently ignores malformed input, keeps the text so the user can fix it). Enter or button click submits, then re-focuses the input for rapid entry.
+
+5. **`src/components/field/landing-page.tsx`** (edited — added GithubSection + FAQ bump)
+   - Imported `Github, GitCommit, Zap` from `lucide-react`.
+   - Inserted `<GithubSection onGetStarted={onGetStarted} />` between `<AISection />` and `<FAQ />` in the page layout.
+   - Added the `GithubSection` function (full section, `border-y border-border/40 bg-card/20 py-24 sm:py-32`):
+     - Header: `SectionLabel index="06"` "GitHub integration", serif headline "Your commits, **logged automatically.**" (last clause in `text-primary`), subhead about webhook → auto-entry.
+     - Left column: a "git push origin main" card (with `Github` icon) listing the three example commits (`feat: add login page with OAuth`, `fix: timezone offset in date picker`, `refactor: clean up search utilities`) as `GitCommit`-icon rows; a vertical-line + `Zap`-circle connector; a Field Notes entry card showing "Shipped 3 commits to intranet-app" with a `var(--cat-shipped)` left rail, an inline `intranet-app` project badge (`var(--proj-brick)` dot), the commit messages as the note, and an "Auto-logged from GitHub · just now" footer.
+     - Right column: three numbered steps (`01 Connect your repo`, `02 Push as usual`, `03 It logs itself`) on a vertical connecting line, then a four-row feature checklist (HMAC signature verification, Repo → project auto-tagging, Dedup by delivery ID, Works with any GitHub repo) with clay `Check` icons, then a "Connect your repo" CTA button (clay, `Github` icon, calls `onGetStarted`).
+     - All blocks use `whileInView` Framer Motion reveals with `opacity`/`y`/`x` transitions on the shared `EASE = [0.22, 1, 0.36, 1]`.
+   - Bumped FAQ's `SectionLabel` index from `"06"` → `"07"` (so the new GitHub section takes 06).
+   - Added a new FAQ entry: "How does the GitHub integration work?" with an answer covering the webhook URL + shared secret, HMAC-SHA256 signature verification, per-commit Shipped entries with project tagging + commit links, and delivery-ID dedup.
+   - No existing sections were modified beyond the FAQ label number; the rest of the page is unchanged.
+
+### Verification
+- `bun run lint` → clean (0 errors, 0 warnings) on both runs.
+- `dev.log` shows `✓ Compiled` repeatedly after each edit with no Module-not-found or 500 errors; `GET /` returns 200; `/api/entries?days=60` returns 200 with the `links` column selected (confirming the runtime shape `searchEntries` relies on).
+
+### Notes / known follow-ups
+- **SearchBar not yet wired into the dashboard.** The component is ready (and its `aria-label="Search entries"` matches the existing `app-shell.tsx` mobile-tab focus selector), but `app-shell.tsx` doesn't render it yet. A follow-up could add a `searchQuery` state in `FieldNotesApp`, render `<SearchBar>` above the entry list, and feed `filteredEntries` through `withProjectNames` + `searchEntries`.
+- **LinkChips/LinkInput not yet wired into the composer/entry card.** They're ready to use, but `composer.tsx` and `entry-card.tsx` don't currently surface link editing. A follow-up would extend the create/update entry payload + API to accept `links: string[]`, store via `JSON.stringify`, and render the chips inside the entry card / composer's expanded "Note" panel.
+- **`linkLabel` is intentionally string-only** (no HTML escaping) — chips render it as a React text child, so React escapes it; the markdown export already uses it raw inside `[label](url)` which is markdown-safe.
+- **`matched` in `SearchMatch` is the list of query tokens** that found a hit on the entry (which, under AND semantics, is all tokens for any included entry). I chose tokens over field names because (a) the type is `string[]` (not a field enum) and (b) it pairs naturally with `highlightMatch` for any future "matched on: foo, bar" UI.
