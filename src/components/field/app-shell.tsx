@@ -16,6 +16,10 @@ import { ProjectFilter } from "@/components/field/project-filter";
 import { ProjectsSheet } from "@/components/field/projects-sheet";
 import { ReportSheet } from "@/components/field/report-sheet";
 import { TodaySummary } from "@/components/field/today-summary";
+import { GithubSheet } from "@/components/field/github-sheet";
+import { ExportSheet } from "@/components/field/export-sheet";
+import { Heatmap } from "@/components/field/heatmap";
+import { BottomNav, type MobileTab } from "@/components/field/bottom-nav";
 import {
   CommandPalette,
   useCommandPalette,
@@ -41,6 +45,9 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
   const [projectFilter, setProjectFilter] = React.useState<string | null>(null);
   const [projectsOpen, setProjectsOpen] = React.useState(false);
   const [reportOpen, setReportOpen] = React.useState(false);
+  const [githubOpen, setGithubOpen] = React.useState(false);
+  const [exportOpen, setExportOpen] = React.useState(false);
+  const [mobileTab, setMobileTab] = React.useState<MobileTab>("home");
 
   // Multi-select state
   const [selecting, setSelecting] = React.useState(false);
@@ -125,6 +132,26 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
   const focusComposer = React.useCallback(() => {
     composerRef.current?.focus();
   }, []);
+
+  // Mobile tab handler
+  const handleMobileTab = (tab: MobileTab) => {
+    setMobileTab(tab);
+    if (tab === "home") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (tab === "search") {
+      setTimeout(() => {
+        const el = document.querySelector<HTMLInputElement>(
+          'input[aria-label="Search entries"]'
+        );
+        el?.focus();
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 100);
+    } else if (tab === "projects") {
+      setProjectsOpen(true);
+    } else if (tab === "report") {
+      setReportOpen(true);
+    }
+  };
 
   // ⌘N — focus composer (new entry)
   React.useEffect(() => {
@@ -212,12 +239,14 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
         userName={user.name}
         onOpenProjects={() => setProjectsOpen(true)}
         onOpenReport={() => setReportOpen(true)}
+        onOpenGithub={() => setGithubOpen(true)}
+        onOpenExport={() => setExportOpen(true)}
         onSignOut={signOut}
         onOpenCommand={() => setCmdOpen(true)}
         onNewEntry={focusComposer}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 pb-28 sm:px-6 sm:py-10 sm:pb-10">
         {/* active filter banner */}
         {activeFilterProject && (
           <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -263,6 +292,7 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
           </div>
 
           <div className="flex flex-col gap-4 lg:sticky lg:top-36 lg:self-start">
+            <Heatmap />
             <StatsRail stats={stats} />
             <ProjectFilter
               selected={projectFilter}
@@ -286,6 +316,8 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
 
       <ProjectsSheet open={projectsOpen} onOpenChange={setProjectsOpen} />
       <ReportSheet open={reportOpen} onOpenChange={setReportOpen} />
+      <GithubSheet open={githubOpen} onOpenChange={setGithubOpen} />
+      <ExportSheet open={exportOpen} onOpenChange={setExportOpen} />
       <CommandPalette
         open={cmdOpen}
         onOpenChange={setCmdOpen}
@@ -302,6 +334,16 @@ function FieldNotesApp({ user }: { user: SessionUser }) {
           deleting={bulkDelete.isPending}
         />
       )}
+
+      {/* Floating mobile bottom nav */}
+      <BottomNav
+        active={mobileTab}
+        onTabChange={handleMobileTab}
+        onNewEntry={focusComposer}
+        onOpenGithub={() => setGithubOpen(true)}
+        onOpenExport={() => setExportOpen(true)}
+        onSignOut={signOut}
+      />
     </div>
   );
 }

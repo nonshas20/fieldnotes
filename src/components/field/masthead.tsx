@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion } from "framer-motion";
-import { FolderKanban, LogOut, Sparkles, Search, Plus } from "lucide-react";
+import { FolderKanban, LogOut, Sparkles, Search, Plus, Github, Download } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,8 @@ interface MastheadProps {
   userName?: string;
   onOpenProjects?: () => void;
   onOpenReport?: () => void;
+  onOpenGithub?: () => void;
+  onOpenExport?: () => void;
   onSignOut?: () => void;
   onOpenCommand?: () => void;
   onNewEntry?: () => void;
@@ -23,6 +25,8 @@ export function Masthead({
   userName,
   onOpenProjects,
   onOpenReport,
+  onOpenGithub,
+  onOpenExport,
   onSignOut,
   onOpenCommand,
   onNewEntry,
@@ -41,26 +45,18 @@ export function Masthead({
         <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
           Field Notes
         </span>
-        <div className="flex items-center gap-1.5">
+        <div className="hidden items-center gap-1.5 sm:flex">
           {/* command palette trigger */}
           <button
             type="button"
             onClick={onOpenCommand}
-            className="hidden items-center gap-1.5 rounded-full border border-border bg-card/60 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:inline-flex"
+            className="hidden items-center gap-1.5 rounded-full border border-border bg-card/60 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 md:inline-flex"
           >
             <Search className="h-3.5 w-3.5" />
             Search
             <kbd className="ml-0.5 rounded bg-muted px-1 py-0.5 text-[9px] text-muted-foreground">
               ⌘K
             </kbd>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenCommand}
-            aria-label="Search"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card/60 text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:hidden"
-          >
-            <Search className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
@@ -82,6 +78,28 @@ export function Masthead({
             <Sparkles className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">AI Report</span>
           </button>
+          {onOpenGithub && (
+            <button
+              type="button"
+              onClick={onOpenGithub}
+              aria-label="GitHub settings"
+              title="GitHub integration"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card/60 text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            >
+              <Github className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {onOpenExport && (
+            <button
+              type="button"
+              onClick={onOpenExport}
+              aria-label="Export entries"
+              title="Export as Markdown"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card/60 text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            >
+              <Download className="h-3.5 w-3.5" />
+            </button>
+          )}
           <ThemeToggle />
           {onSignOut && (
             <button
