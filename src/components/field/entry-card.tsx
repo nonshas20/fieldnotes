@@ -2,12 +2,14 @@
 
 import * as React from "react";
 import { motion } from "framer-motion";
-import { Trash2, Pencil, Check, X, CheckCircle } from "lucide-react";
-import { CATEGORY_MAP, type Entry, type Category } from "@/lib/types";
+import { Trash2, Pencil, Check, X, CheckCircle, CalendarDays } from "lucide-react";
+import { CATEGORY_MAP, type Entry, type Category, toDateKey } from "@/lib/types";
 import { CategoryPicker } from "./category-chip";
 import { FocusPips } from "./focus-pips";
 import { ProjectBadge } from "./project-badge";
 import { ProjectSelect } from "./project-select";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   useDeleteEntry,
   useProjects,
@@ -41,6 +43,8 @@ export function EntryCard({
   const [projectId, setProjectId] = React.useState<string | null>(
     entry.projectId
   );
+  const [editDate, setEditDate] = React.useState<string>(entry.date);
+  const [dateOpen, setDateOpen] = React.useState(false);
 
   const del = useDeleteEntry();
   const update = useUpdateEntry();
@@ -60,6 +64,7 @@ export function EntryCard({
     setCategory(entry.category as Category);
     setFocus(entry.focus);
     setProjectId(entry.projectId);
+    setEditDate(entry.date);
     setEditing(true);
   };
 
@@ -74,6 +79,7 @@ export function EntryCard({
           category,
           focus,
           projectId,
+          date: editDate,
         },
       });
       setEditing(false);
@@ -147,6 +153,35 @@ export function EntryCard({
               onChange={setProjectId}
             />
             <FocusPips value={focus} onChange={setFocus} />
+            <Popover open={dateOpen} onOpenChange={setDateOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground",
+                    editDate !== toDateKey() && "border-primary/40 text-primary"
+                  )}
+                  title="Change date"
+                >
+                  <CalendarDays className="h-3 w-3" />
+                  {editDate === toDateKey() ? "Today" : formatDateShort(editDate)}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={parseDateKey(editDate)}
+                  onSelect={(d) => {
+                    if (d) {
+                      setEditDate(toDateKey(d));
+                      setDateOpen(false);
+                    }
+                  }}
+                  disabled={(d) => d > new Date() || d < new Date("2024-01-01")}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
         <div className="mt-3 flex justify-end gap-2">
@@ -268,4 +303,16 @@ export function EntryCard({
       </div>
     </motion.article>
   );
+}
+
+// --- date helpers ---
+
+function parseDateKey(key: string): Date {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function formatDateShort(key: string): string {
+  const d = parseDateKey(key);
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }

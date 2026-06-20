@@ -2,13 +2,15 @@
 
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, ChevronDown, Loader2, CornerDownLeft, Wand2, Undo2 } from "lucide-react";
+import { Plus, ChevronDown, Loader2, CornerDownLeft, Wand2, Undo2, CalendarDays } from "lucide-react";
 import { CategoryPicker } from "./category-chip";
 import { FocusPips } from "./focus-pips";
 import { ProjectSelect } from "./project-select";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useCreateEntry, useProjects } from "@/components/providers";
 import { useToast } from "@/hooks/use-toast";
-import { type Category } from "@/lib/types";
+import { type Category, toDateKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export interface ComposerHandle {
@@ -30,6 +32,9 @@ export const Composer = React.forwardRef<
   const [projectId, setProjectId] = React.useState<string | null>(
     defaultProjectId ?? null
   );
+  // The work-day this entry will be logged against (defaults to today).
+  const [date, setDate] = React.useState<string>(defaultDate ?? toDateKey());
+  const [dateOpen, setDateOpen] = React.useState(false);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
   // AI enhance state
@@ -70,8 +75,9 @@ export const Composer = React.forwardRef<
     setShowNote(false);
     setFocus(3);
     setPreviousTitle(null);
+    setDate(defaultDate ?? toDateKey());
     requestAnimationFrame(() => textareaRef.current?.focus());
-  }, []);
+  }, [defaultDate]);
 
   const submit = React.useCallback(async () => {
     const t = title.trim();
@@ -90,7 +96,7 @@ export const Composer = React.forwardRef<
         note: note.trim() || undefined,
         category,
         focus,
-        date: defaultDate,
+        date,
         projectId,
       });
       reset();
@@ -101,7 +107,7 @@ export const Composer = React.forwardRef<
         variant: "destructive",
       });
     }
-  }, [title, note, category, focus, defaultDate, projectId, create, reset, toast]);
+  }, [title, note, category, focus, date, projectId, create, reset, toast]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
@@ -261,6 +267,35 @@ export const Composer = React.forwardRef<
               onChange={setProjectId}
             />
             <FocusPips value={focus} onChange={setFocus} />
+            <Popover open={dateOpen} onOpenChange={setDateOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground",
+                    date !== toDateKey() && "border-primary/40 text-primary"
+                  )}
+                  title="Pick a different day"
+                >
+                  <CalendarDays className="h-3 w-3" />
+                  {date === toDateKey() ? "Today" : formatDateShort(date)}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={parseDate(date)}
+                  onSelect={(d) => {
+                    if (d) {
+                      setDate(toDateKey(d));
+                      setDateOpen(false);
+                    }
+                  }}
+                  disabled={(d) => d > new Date() || d < new Date("2024-01-01")}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
             <button
               type="button"
               onClick={() => setShowNote((s) => !s)}
@@ -297,3 +332,15 @@ export const Composer = React.forwardRef<
     </motion.section>
   );
 });
+
+// --- date helpers ---
+
+function parseDate(key: string): Date {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function formatDateShort(key: string): string {
+  const d = parseDate(key);
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
